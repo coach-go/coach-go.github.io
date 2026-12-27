@@ -35,7 +35,7 @@ main{position:relative;max-width:460px;margin:0 auto}
 .ls{display:flex;justify-content:space-between;gap:8px}.imp{min-height:44px;font-size:16.5px;display:flex;align-items:center;cursor:pointer}.ls button{min-height:44px;font-size:16.5px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--k);color:var(--e);padding:6px 20px calc(var(--b) + 10px)}.nav div{max-width:420px;margin:0 auto;display:flex;justify-content:space-between}.nav button{min-height:46px;font-size:16.5px;opacity:.72}.nav [aria-current]{opacity:1}.nav [aria-current] span{box-shadow:0 5px 0 -1px var(--k),0 8px 0 -1px var(--e)}
 .l{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;border-top:3px solid currentColor;text-align:left}.l b{font:400 25px/1 Anton,Impact,sans-serif;white-space:nowrap}.li{overflow:hidden}.tx{font-size:16px;line-height:1.4;padding:0 0 12px}
-.ba{display:flex;gap:5px;align-items:flex-end;flex:1 1 0;min-height:170px}.ba i{flex:1;max-width:76px;background:var(--e);color:var(--k);font-style:normal;font-size:15px;text-align:center;padding-top:9px;overflow:hidden}
+.ba{display:flex;gap:5px;align-items:flex-end;flex:1 1 0;min-height:170px}.ba i{flex:1;max-width:76px;background:var(--e);color:var(--k);font-style:normal;font-size:15px;text-align:center;padding-top:9px;overflow:hidden}.ba i.o{background:none;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
 .q{flex:1;height:110px;display:flex;align-items:flex-end}.q i{display:block;width:100%;box-shadow:inset 0 0 0 3px currentColor}.q.on i{background:var(--e)}
 .ca{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.ca span{aspect-ratio:1/1.02;display:flex;align-items:center;justify-content:center;font-size:16px;opacity:.62}.ca .f{background:var(--e);color:var(--k);opacity:1}.ca .a{box-shadow:inset 0 0 0 3px currentColor;opacity:1}
 .J{background:var(--f);width:100%}.J>button{display:grid;grid-template-columns:112px 1fr;width:100%;min-height:86px;padding:11px 20px;align-items:start}.J svg{width:100%;height:64px;display:block}.J:first-child>button{padding-top:calc(var(--h) + 18px)}.J .in{padding:2px 20px 18px}
@@ -85,17 +85,19 @@ function info(e){
   const sec=/\d\s*s\b/.test(e.r), m=e.r.match(/^(\d+)(?:-(\d+))?/);
   return {sec,step:sec?5:1,unit:sec?'s':'reps',low:m?+m[1]:8,high:m?+(m[2]||m[1]):null};
 }
+const mal=r=>String(r[10]||'').includes('Arrêté : douleur');
+const fait=r=>[3,4,5,6].map(i=>parseFloat(r[i])).filter(n=>!isNaN(n));
+// On repart de la dernière séance normale. Juste après une douleur (doux), rien en plus.
 function last(day,name){
   const rows=(history||[]).filter(r=>String(r[1]||'').startsWith(day)&&r[2]===name&&!String(r[10]||'').startsWith('Exemple'));
-  const r=rows[rows.length-1];if(!r)return null;
-  const sets=[3,4,5,6].map(i=>parseFloat(r[i])).filter(n=>!isNaN(n));
-  return sets.length?{date:r[0],sets}:null;
+  const r=rows.filter(x=>!mal(x)&&fait(x).length).pop();
+  return r?{date:r[0],sets:fait(r),doux:mal(rows[rows.length-1])}:null;
 }
 function goals(day,e){
   const i=info(e), l=last(day,e.n);
   const g=Array.from({length:e.s},(_,k)=>l?(l.sets[k]??l.sets[l.sets.length-1]):i.low);
-  if(l){const min=Math.min(...g);g[g.indexOf(min)]+=i.step}
-  return {g,l,harder:!!(l&&i.high&&l.sets.length>=e.s&&l.sets.every(n=>n>=i.high))};
+  if(l&&!l.doux){const min=Math.min(...g);g[g.indexOf(min)]+=i.step}
+  return {g,l,harder:!!(l&&!l.doux&&i.high&&l.sets.length>=e.s&&l.sets.every(n=>n>=i.high))};
 }
 const cur=()=>{const r=S.run;return r.items[r.i]};
 function start(day){
@@ -110,7 +112,7 @@ function nextExercise(){const r=S.run;r.hurt=false;if(r.i<r.items.length-1){r.i+
 const real=()=>(history||[]).filter(r=>r[0]&&r[2]&&!String(r[10]||'').startsWith('Exemple'));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const parseFR=s=>{const m=String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
-const trained=()=>new Set(real().map(r=>parseFR(r[0])).filter(Boolean).map(iso));
+const trained=()=>new Set(real().filter(r=>fait(r).length).map(r=>parseFR(r[0])).filter(Boolean).map(iso));
 function streaks(){
   const set=trained();if(!set.size)return {now:0,best:0};
   const d=new Date([...set].sort()[0]+'T12:00'),end=iso(new Date());let run=0,best=0;
@@ -123,12 +125,12 @@ function streaks(){
 }
 function weekCount(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const from=iso(d);return [...trained()].filter(k=>k>=from).length}
 function series(name){
-  const by={};
+  const by={},ko={},prevu=Math.min(...Object.values(PROGRAM).flatMap(p=>p.ex).filter(e=>e.n===name).map(e=>e.s));
   for(const r of real().filter(r=>r[2]===name)){
     const d=parseFR(r[0]),sets=[3,4,5,6].map(i=>parseFloat(r[i])).filter(n=>!isNaN(n));
-    if(d&&sets.length){const k=iso(d);by[k]=by[k]||[];by[k].push(...sets)}
+    if(d&&sets.length){const k=iso(d);by[k]=by[k]||[];by[k].push(...sets);if(mal(r))ko[k]=1}
   }
-  return Object.keys(by).sort().map(k=>({k,total:by[k].reduce((a,b)=>a+b,0),best:Math.max(...by[k])}));
+  return Object.keys(by).sort().map(k=>({k,total:by[k].reduce((a,b)=>a+b,0),best:Math.max(...by[k]),entiere:!ko[k]&&by[k].length>=prevu}));
 }
 
 /* ---------- protéines ---------- */
@@ -189,21 +191,26 @@ function statsView(){
   const names=[...new Set(all.map(x=>x.e.n))],have=names.filter(n=>series(n).length);
   if(!have.length)return V('j',H1('Tes progrès')+R('Tes progrès',`${weekCount()} sur 6 cette semaine`)+G('0')+(sync==='ok'?'<div>Ta première séance enregistrée lance la courbe. Au boulot.</div>':attente())+`<div class="ls">${K('<u>Ma régularité</u>','tab:cal')}</div>`,'n')+nav('stats');
   const n=have.includes(picked)?picked:have[0],pts=series(n),e=all.find(x=>x.e.n===n).e,u=info(e).unit==='s'?'secondes':'répétitions';
-  const v=pts.slice(-8).map(p=>p.total),hi=Math.max(...v,1),delta=pts[pts.length-1].total-pts[0].total;
+  const vues=pts.slice(-8),v=vues.map(p=>p.total),hi=Math.max(...v,1);
+  // une séance écourtée ne compte pas comme un recul
+  const cmp=pts.filter(p=>p.entiere),delta=cmp.length>1?cmp[cmp.length-1].total-cmp[0].total:null;
   const harder=[...new Set(all.filter(x=>goals(x.day,x.e).harder).map(x=>x.e.n))];
   return V('j',H1('Tes progrès')+`<div class="r sel"><span>${esc(n)}</span><span><u>Changer</u></span><select id="pick" aria-label="Exercice">${have.map(x=>`<option ${x===n?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`
-    +G(pts.length>1?(delta>0?'+':delta<0?'−':'')+Math.abs(delta):v[0])+`<div>${pts.length>1?`${u} en plus ou en moins depuis le début`.replace(' en plus ou en moins',delta>0?' de plus':delta<0?' de moins':', pareil')+'':`${u}, ta première séance`}</div>`
-    +`<div class="ba" role="img" aria-label="Total par séance : ${v.join(', ')}">${v.map(x=>`<i style="height:${Math.max(16,x/hi*100)}%">${x}</i>`).join('')}</div>`
+    +G(delta===null?v[v.length-1]:(delta>0?'+':delta<0?'−':'')+Math.abs(delta))
+    +`<div>${delta===null?`${u}, ${pts.length>1?'à ta dernière séance':'ta première séance'}`:`${u}${delta>0?' de plus':delta<0?' de moins':', pareil'} depuis le début`}</div>`
+    +`<div class="ba" role="img" aria-label="Total par séance : ${v.join(', ')}">${vues.map(p=>`<i class="${p.entiere?'':'o'}" style="height:${Math.max(16,p.total/hi*100)}%">${p.total}</i>`).join('')}</div>`
+    +(vues.every(p=>p.entiere)?'':'<div class="d">Barre vide : séance écourtée.</div>')
     +R(`Meilleure série : ${Math.max(...pts.map(p=>p.best))}`,pl(pts.length,'séance'))
     +(harder.length?`<div class="d">Prêt pour plus dur : ${esc(harder.join(', '))}. Prends une variante plus dure.</div>`:'')
     +`<div class="ls">${K('<u>Ma régularité</u>','tab:cal')}<span style="align-self:center;font-size:16.5px">${weekCount()} sur 6 cette semaine</span></div>`,'n')+nav('stats');
 }
+const quand=()=>derniere()?`<div class="d">Dernière copie : ${derniere().split('-').reverse().join('/')}</div>`:'';
 function calView(){
   const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+month,1),set=trained(),s=streaks();
   const days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();let c='<i></i>'.repeat((m.getDay()+6)%7),nb=0;
   for(let i=1;i<=days;i++){const k=iso(new Date(m.getFullYear(),m.getMonth(),i)),f=set.has(k);nb+=f;c+=`<span class="${f?'f':k===iso(now)?'a':''}" ${f?`aria-label="${i}, séance faite"`:''}>${i}</span>`}
   return V('t',H1('Ta régularité')+R('Ta régularité',`Record : ${s.best}`)+`<div style="display:flex;gap:18px;flex:1 1 0;min-height:170px">${G(s.now,`flex:0 0 ${s.now>9?62:46}%;min-height:0`)}<div style="display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:30px;line-height:1.05;letter-spacing:-.04em">jour${s.now>1?'s':''}<br>d’affilée</span><span class="d">Le dimanche ne casse rien.</span></div></div>`
-    +attente()+R(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase()),pl(nb,'séance'))+`<div class="ca">${c}</div><div class="ls">${K('<u>Mois d’avant</u>','month:-1')}${month<0?K('<u>Mois d’après</u>','month:1'):''}</div><div class="ls" style="border-top:3px solid;padding-top:4px">${K('<u>Garder une copie</u>','sors',real().length?'':'disabled')}<label class="imp"><u>Remettre une copie</u><input type="file" accept=".txt,.tsv,text/plain" id="imp" class="sr"></label></div>${copie?`<div class="d" role="status">${copie}</div>`:''}`,'n')+nav('stats');
+    +attente()+R(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase()),pl(nb,'séance'))+`<div class="ca">${c}</div><div class="ls">${K('<u>Mois d’avant</u>','month:-1')}${month<0?K('<u>Mois d’après</u>','month:1'):''}</div>${quand()}<div class="ls" style="border-top:3px solid;padding-top:4px">${K('<u>Garder une copie</u>','sors',real().length?'':'disabled')}<label class="imp"><u>Remettre une copie</u><input type="file" accept=".txt,.tsv,text/plain" id="imp" class="sr"></label></div>${copie?`<div class="d" role="status">${copie}</div>`:''}`,'n')+nav('stats');
 }
 let niveau=0;
 function protView(){
@@ -216,13 +223,23 @@ function setView(){
   const r=S.run,e=cur(),i=info(e),n=e.done.length,full=n>=e.s,k=genre(r.name);
   if(r.hurt)return V('c',H1('Stop')+R(esc(e.n),`${r.i+1} / ${r.items.length}`)+G('STOP')+`<div role="alert"><div style="font-size:27px;line-height:1.12;letter-spacing:-.03em;margin-bottom:8px">On arrête cet exercice.</div>À la place, seulement si tu n’as aucune douleur : ${alt(r.day)}. Si ça persiste, fais voir ça à un kiné ou à un médecin.</div>${B('Passer à la suite','next')}<div class="ls">${K('En fait, ça va','unhurt')}${K('Terminer la séance','finish')}</div>`);
   return V(k,H1(`${e.n}, série ${Math.min(n+1,e.s)} sur ${e.s}`)+`<div>${R(esc(e.n),`${r.i+1} / ${r.items.length}`)}<div class="d">${esc(e.tip)}</div></div>`
-    +G(e.val)+R(full?'Exercice terminé':`${i.sec?'Secondes, objectif':'Objectif'} ${e.goal[n]}`,e.prev?`Avant : ${e.prev.sets.join(' ')}`:`${esc(e.r)}, 1re fois`)
+    +G(tenue?reste():e.val)+R(tenue?`<span class="cs">${consigne()}</span>`:full?'Exercice terminé':`${i.sec?'Secondes, objectif':'Objectif'} ${e.goal[n]}`,e.prev?`Avant : ${e.prev.sets.join(' ')}`:`${esc(e.r)}, 1re fois`)
     +`<div class="Ts">${Array.from({length:e.s},(_,j)=>`<button class="T ${j<n?'on':''}" data-act="redo:${j}" ${j<n?'':'tabindex="-1"'} aria-label="Série ${j+1}${j<n?`, ${e.done[j]}, corriger`:''}">${j<n?e.done[j]:j===n?'en cours':''}</button>`).join('')}</div>`
+    +(e.prev&&e.prev.doux?'<div class="d">Reprise en douceur : rien en plus aujourd’hui.</div>':'')
     +(e.harder?'<div class="d">Tu étais au max partout : prends une variante plus dure.</div>':'')
-    +(full?B(r.i<r.items.length-1?'Exercice suivant':'Fin de séance','next'):`<div class="bs">${B('<s>−</s>','minus','o c','aria-label="Moins"')}${B('Fait','ok')}${B('<s>+</s>','plus','o c','aria-label="Plus"')}</div>`)
+    +(full?B(r.i<r.items.length-1?'Exercice suivant':'Fin de séance','next'):tenue?B('J’arrête','lache'):(i.sec?B('Lancer le chrono','chrono','o'):'')+`<div class="bs">${B('<s>−</s>','minus','o c','aria-label="Moins"')}${B('Fait','ok')}${B('<s>+</s>','plus','o c','aria-label="Plus"')}</div>`)
     +`<div class="ls">${K('J’ai mal','hurt')}${K('Passer','next')}${K('Accueil','home')}${K('Terminer','finish')}</div>`);
 }
 let tick=null;
+// Les bips. L'iPhone n'autorise le son qu'après un toucher : on le réveille à chaque clic.
+let son=null;
+function reveil(){try{son=son||new (window.AudioContext||window.webkitAudioContext)();if(son.state!=='running')son.resume().catch(()=>{})}catch(e){}}
+function bip(n=1){try{for(let k=0;k<n;k++){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+k*.28;o.frequency.value=988;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(son.destination);o.start(t);o.stop(t+.22)}}catch(e){}}
+// Chrono des positions à tenir : 5 s pour se placer, puis le décompte.
+let tenue=null;
+const prepare=()=>Date.now()<tenue.t0;
+const reste=()=>Math.max(0,Math.ceil((prepare()?tenue.t0-Date.now():tenue.t0+tenue.dur*1000-Date.now())/1000));
+const consigne=()=>prepare()?(tenue.cote>1?'Autre côté':'Place-toi'):'Tiens';
 const left=()=>Math.max(0,Math.ceil((S.run.rest-Date.now())/1000));
 const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 // Le même écran, dessiné deux fois et inversé : la couleur descend avec le chrono.
@@ -235,14 +252,16 @@ function reglage(){const i=document.getElementById('inv');if(!i)return;const tot
 function endView(){
   const r=S.run,done=r.items.filter(e=>e.done.length),reps=done.filter(e=>!info(e).sec).reduce((a,e)=>a+e.done.reduce((x,y)=>x+y,0),0);
   const T=(l,sel,act,w)=>`<div class="Ts ${w||''}">${l.map(v=>`<button class="T ${sel===v?'on':''}" data-act="${act}:${v}" aria-pressed="${sel===v}">${String(v).replace('.',',')}</button>`).join('')}</div>`;
-  const ok=done.length&&r.feel&&r.sleep;
+  const qqch=done.length||r.items.some(e=>e.note);
+  const ok=qqch&&r.feel&&r.sleep;
   return V(genre(r.name),H1('Séance terminée')+R('Séance finie',`${done.length} exercice${done.length>1?'s':''} sur ${r.items.length}`)+G(reps,'min-height:150px')+'<div>répétitions au total</div>'
     +R('Ressenti',r.feel?`${r.feel} / 10`:'touche une barre')+`<div class="Ts">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button class="q ${r.feel>=v?'on':''}" data-act="feel:${v}" aria-label="${v} sur 10" aria-pressed="${r.feel===v}"><i style="height:${18+v*8.2}%"></i></button>`).join('')}</div>`
     +R('Sommeil','en heures')+T([5,6,6.5,7,7.5,8,9],r.sleep,'sleep')+R('Une douleur ?','')+T(['Non','Épaule','Coude','Poignet','Genou','Dos','Autre'],r.pain,'pain','w')
     +(saveMsg?`<div role="alert">${esc(saveMsg)}</div>`:'')+B(saving?'J’enregistre…':'Enregistrer','save','',saving||!ok?'disabled':'')
-    +(ok?'':`<div class="d">${!done.length?'Aucune série validée, rien à enregistrer.':'Choisis ton ressenti et ton sommeil.'}</div>`)+`<div class="ls">${K('Revenir à la séance','back')}</div>`);
+    +(ok?'':`<div class="d">${!qqch?'Aucune série validée, rien à enregistrer.':'Choisis ton ressenti et ton sommeil.'}</div>`)+`<div class="ls">${K('Revenir à la séance','back')}</div>`);
 }
-const savedView=()=>V('p',H1('Bien joué')+G('BIEN')+G('JOUÉ')+'<div>Ta séance est dans ton journal. Pense à t’étirer.</div>'+B('Accueil','home'));
+const savedView=()=>V('p',H1('Bien joué')+G('BIEN')+G('JOUÉ')+'<div>Ta séance est dans ton journal. Pense à t’étirer.</div>'
+  +(aCopier()?'<div class="d">Tes séances ne sont que sur ce téléphone.</div>'+B('Garder une copie','sors','o'):'')+(copie?`<div role="status">${esc(copie)}</div>`:'')+B('Accueil','home'));
 
 function save(){
   const r=S.run,label=`${r.day} ${r.name}`;saveMsg='';
@@ -254,9 +273,13 @@ function save(){
 /* une copie du journal, lisible aussi par un tableur, et le chemin inverse */
 const TETE=['Date','Séance','Exercice','Série 1','Série 2','Série 3','Série 4','Total','Ressenti','Sommeil','Notes'];
 let copie='';
+const CK='coach-copie';
+const derniere=()=>{try{return localStorage.getItem(CK)||''}catch(e){return ''}};
+const aCopier=()=>{const d=derniere();return real().length>0&&(!d||(new Date(iso(new Date()))-new Date(d))/864e5>=7)};
+const notee=()=>{try{localStorage.setItem(CK,iso(new Date()))}catch(e){}};
 async function sors(){
   const x=[TETE,...lit()].map(l=>l.join('\t')).join('\n'),f=new File([x],'journal-coach.txt',{type:'text/plain'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});copie='Copie faite.'}else{await navigator.clipboard.writeText(x);copie='Journal copié. Colle-le dans une note.'}}catch(e){if(e.name==='AbortError')return;copie='La copie n’a pas marché.'}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});notee();copie='Copie faite.'}else{await navigator.clipboard.writeText(x);notee();copie='Journal copié. Colle-le dans une note.'}}catch(e){if(e.name==='AbortError')return;copie='La copie n’a pas marché.'}
   draw()}
 async function rentre(f){
   try{const l=(await f.text()).split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x.length>=8&&/^\d{2}\/\d{2}\/\d{4}$/.test(x[0]));
@@ -265,7 +288,7 @@ async function rentre(f){
   draw()}
 // L'écran reste allumé pendant la séance, si le téléphone l'accepte.
 let lampe=null;async function veille(){try{lampe=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.run&&['set','rest'].includes(S.view)){veille();draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tenue=null;if(!document.hidden&&S.run&&['set','rest'].includes(S.view)){veille();draw()}});
 
 let vue='';
 function draw(){
@@ -274,19 +297,36 @@ function draw(){
   const tabs={week:weekView,stats:statsView,cal:calView,prot:protView};
   const cle=(tabs[S.view]?S.view:v)+'|'+(S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:'');
   if(S.view!=='prot')niveau=0;
+  if(S.view!=='set'||!S.run||S.run.hurt)tenue=null;
   $.innerHTML=(tabs[S.view]||{home,set:setView,rest:restView,end:endView,saved:savedView}[v]||home)();
   $.className=cle!==vue?'neuf':v==='set'&&S.view==='set'||S.view==='prot'?'pop':'';vue=cle;
   if(S.view==='rest'&&S.run){
     let vu=left();reglage();
-    tick=setInterval(()=>{const s=left();reglage();if(s===vu)return;vu=s;document.querySelectorAll('.hor').forEach(h=>h.innerHTML=geant(s?clock(s):'GO'));if(!s){document.querySelectorAll('.msg').forEach(m=>m.textContent='C’est l’heure');clearInterval(tick)}},100);
+    tick=setInterval(()=>{const s=left();reglage();if(s===vu)return;vu=s;document.querySelectorAll('.hor').forEach(h=>h.innerHTML=geant(s?clock(s):'GO'));if(!s){bip(3);document.querySelectorAll('.msg').forEach(m=>m.textContent='C’est l’heure');clearInterval(tick)}},100);
+  }
+  if(tenue){
+    let vu=reste(),avant=prepare();
+    tick=setInterval(()=>{
+      const p=prepare(),s=reste();
+      if(avant&&!p)bip(1);
+      if(!p&&!s){
+        clearInterval(tick);bip(3);
+        if(tenue.cote<tenue.cotes){tenue.cote++;tenue.t0=Date.now()+5000}else{cur().val=tenue.dur;tenue=null}
+        return draw();
+      }
+      if(s!==vu||p!==avant){vu=s;avant=p;$.querySelector('.g').innerHTML=geant(s);$.querySelector('.cs').textContent=consigne()}
+    },100);
   }
 }
 $.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
   const [a,x]=b.dataset.act.split(':'),r=S.run;
+  reveil();
   if(a!=='drop')armed=false;
+  if(a==='lache'&&tenue){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
+  if(a!=='chrono')tenue=null;
   if(a==='save')return save();
-  if(a==='sors')return sors();if(a==='tab')copie='';
+  if(a==='sors')return sors();if(a==='tab'||a==='home')copie='';
   if(a==='start'){start(x);return window.scrollTo(0,0)}
   if(a==='pick'){chosen=x;chauffe=null}
   else if(a==='liste')liste=!liste;
@@ -300,6 +340,7 @@ $.addEventListener('click',ev=>{
   else if(a==='drop'){if(armed){S={view:'home',run:null};armed=false}else armed=true}
   else if(a==='home'){if(r)r.resume=S.view;S.view='home';window.scrollTo(0,0)}
   else if(a==='plus'||a==='minus'){const e=cur();e.val=Math.max(0,e.val+(a==='plus'?1:-1)*info(e).step)}
+  else if(a==='chrono'){const e=cur();if(e.val>0){tenue={t0:Date.now()+5000,dur:e.val,cote:1,cotes:/côté/.test(e.r)?2:1};veille()}}
   else if(a==='ok'){const e=cur();e.done.push(e.val);const more=e.done.length<e.s;e.val=more?e.goal[e.done.length]:e.val;if(more||r.i<r.items.length-1){r.restAll=e.rest*1000;r.rest=Date.now()+r.restAll;S.view='rest'}else S.view='end';window.scrollTo(0,0)}
   else if(a==='redo'){const e=cur();if(+x<e.done.length){e.val=e.done[+x];e.done.length=+x}}
   else if(a==='go'){if(cur().done.length>=cur().s)nextExercise();else S.view='set'}
