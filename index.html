@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="7">
+<meta name="version" content="8">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -418,6 +418,7 @@ function actionModif(a,x){
   else if(a==='majout'){ed.choix={type:'ajout'};va('bib')}
   else if(a==='moter'){ed.choix={type:'oter',de:nom()};va('conf')}
   else if(a==='biblio'){ed.choix=null;va('bib')}
+  else if(a==='bib')va('bib');
   else if(a==='muscle'){ed.muscle=x;va('muscle')}
   else if(a==='mchoix'){fiche=null;ed.choix.vers=x;va('conf')}
   else if(a==='mok'||a==='mmal'){change(d,effet(ed.choix),a==='mmal');ed.choix=null;va('modif')}
