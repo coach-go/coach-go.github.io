@@ -37,4 +37,5 @@ Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le 
 3. Commit avec une adresse anonyme (`noreply@anthropic.com`), message court en français, `git push origin main`. GitHub Pages met environ une minute.
 4. Vérifier que le nouveau code est bien servi sur https://coach-go.github.io, pas seulement que l'envoi est passé.
 5. Rappeler de fermer puis rouvrir l'appli.
+À chaque mise en ligne d’un changement de l’appli, augmenter le numéro de `<meta name="version">` dans `index.html` (1, 2, 3…), sinon le bouton vert « Nouveautés prêtes » ne s’affiche jamais. Ce bouton ne doit jamais apparaître pendant une séance : un nouvel écran hors séance s’ajoute à la liste de `occupe`.
 Jamais Netlify. Aucun service payant.

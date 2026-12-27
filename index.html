@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
+<meta name="version" content="1">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -48,6 +49,9 @@ main{position:relative;max-width:460px;margin:0 auto}
 #lo svg{position:absolute;left:18px;right:18px;top:calc(var(--h) + 18px);width:calc(100% - 36px);height:calc(100% - var(--h) - var(--b) - 36px);max-width:none}#lo svg path{fill:var(--j)}#lo svg+svg{animation:lo 1.05s cubic-bezier(.5,0,.15,1) both}#lo svg+svg path{fill:var(--c)}@keyframes lo{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
 @media (max-height:700px){.v{gap:9px;padding-top:calc(var(--h) + 12px)}.B{min-height:66px}.g{min-height:150px}.q{height:84px}.J svg{height:52px}.J>button{min-height:72px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* le bouton vert : une nouvelle version est prête */
+.maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
+.maj.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -449,6 +453,20 @@ draw();load();loadProt();
  lo.addEventListener('pointerdown',fin);setTimeout(fin,1350)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+/* bouton vert « Nouveautés prêtes » : on compare la version ouverte à celle en ligne, à l'ouverture puis à chaque retour dans l'appli */
+{const ici=document.querySelector('meta[name=version]').content;let vu='',der=0;
+ const occupe=()=>S.run&&!['home','week','stats','cal','prot'].includes(S.view);
+ const regarde=async()=>{
+  if(document.hidden||occupe()||document.querySelector('.maj')||Date.now()-der<60000)return;der=Date.now();
+  try{const r=await fetch('./',{cache:'no-store'});if(!r.ok)return;
+   const n=(/<meta name="version" content="([^"]+)"/.exec(await r.text())||[])[1];
+   if(!n||n===ici||n===vu||occupe())return;vu=n;
+   const b=document.createElement('button');b.type='button';b.className='maj';b.textContent='Nouveautés prêtes. Afficher';
+   b.onclick=()=>location.reload();document.body.appendChild(b);
+   setTimeout(()=>b.classList.add('on'),50);
+   setTimeout(()=>{b.classList.remove('on');setTimeout(()=>b.remove(),400)},9000);
+  }catch(e){}};
+ setTimeout(regarde,4000);document.addEventListener('visibilitychange',regarde)}
 </script>
 </body>
 </html>
