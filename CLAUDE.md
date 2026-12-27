@@ -13,6 +13,7 @@ Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 ×
 - Les boutons portent `data-act="action:valeur"`, tout passe par un seul écouteur de clic.
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
+- `FICHES` : « Comment faire » (3 étapes et l’erreur à éviter) pour chaque exercice et mouvement. Un nouvel exercice doit avoir sa fiche.
 - `goals()` : objectif = la dernière fois, plus une répétition sur la série la plus faible (5 s pour le gainage). C'est le cœur de l'appli.
 - `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
