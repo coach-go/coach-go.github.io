@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="8">
+<meta name="version" content="9">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -342,6 +342,36 @@ function change(d,f,tout){
   ecritP();applique();
 }
 
+/* ---------- plus dur, en un geste ---------- */
+// Pour chaque exercice, la marche juste au-dessus.
+const PLUS={
+'Pompes contre un mur':'Pompes inclinées (mains sur table)','Pompes inclinées (mains sur table)':'Pompes sur les genoux','Pompes sur les genoux':'Pompes classiques','Pompes classiques':'Pompes pieds surélevés (chaise)','Pompes pieds surélevés (chaise)':'Pompes archer',
+'Pompes pike':'Pompes pike surélevées','Pompes mains serrées':'Pompes diamant','Dips sur chaise genoux pliés':'Dips sur chaise',
+'Planche sur les genoux':'Planche','Crunch':'Bicyclette','Dead bug':'Hollow body',
+'Squats sur chaise':'Squats','Squats':'Squats avec pause','Squats avec pause':'Squats bulgares (pied sur chaise)','Fentes arrière':'Fentes marchées','Fentes marchées':'Squats bulgares (pied sur chaise)',
+'Pont fessier':'Pont fessier une jambe','Pont fessier une jambe':'Hip thrust unijambiste (dos sur canapé)','Mollets sur marche':'Mollets unijambistes',
+'Rowing inversé sous table solide':'Rowing inversé pieds surélevés','Rowing sac à dos à deux mains':'Rowing sac à dos chargé (livres)'
+};
+// Au max à toutes les séries, et pas déjà remplacé ni prévu.
+function plusDur(){
+  return Object.entries(PROGRAM).flatMap(([d,p])=>p.ex.filter(e=>{const v=PLUS[e.n],l=prevu(d).map(x=>x[0]);return v&&l.includes(e.n)&&!l.includes(v)&&goals(d,e).harder}).map(e=>({d,de:e.n,vers:PLUS[e.n],s:e.s})));
+}
+const marches=l=>l.map(x=>`<div class="l"><span>${esc(x.de)}<br><span class="d">${x.d}. Ensuite : ${esc(x.vers)}</span></span><button class="c_" data-act="mdur:${x.d}|${esc(x.de)}" aria-label="Passer à ${esc(x.vers)}">Essayer</button></div>`).join('');
+
+/* ---------- ce que tu as battu ---------- */
+function battu(r){
+  if(r.pain!=='Non')return [];
+  const label=`${r.day} ${r.name}`,journal=lit();
+  return r.items.flatMap(e=>{
+    if(!e.done.length||e.note==='Arrêté : douleur')return [];
+    const avant=journal.filter(x=>x[2]===e.n&&!(x[0]===r.date&&x[1]===label)&&!mal(x)&&!String(x[10]||'').startsWith('Exemple')&&fait(x).length);
+    if(!avant.length)return [];
+    // on compare série par série : une série en plus ne gonfle pas le résultat
+    const p=fait(avant[avant.length-1]),gain=e.done.slice(0,p.length).reduce((a,n,i)=>a+n-p[i],0),record=Math.max(...e.done)>Math.max(...avant.flatMap(fait));
+    return gain>0||record?[{n:e.n,gain:Math.max(0,gain),record,sec:info(e).sec}]:[];
+  });
+}
+
 /* ---------- écrans pour modifier ---------- */
 let ed={jour:'Lundi',i:0,muscle:null,choix:null,de:'module'};
 const ECRANS=['modif','exo','bib','muscle','conf'];
@@ -397,13 +427,13 @@ function confView(){
     +`<div style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${now?'Dès aujourd’hui':'Prévu '+enMots(quand)}</div>`
     +`<div class="li">${de?ligne('Avant',de):''}${vers?ligne('Après',vers):''}</div>`+alertes(d,apres)
     +B(now?'Valider':'Prévoir pour lundi','mok')
-    +`<div class="ls">${K('Annuler','modif')}${!now&&c.type!=='ajout'&&PROGRAM[d].ex.some(e=>e.n===c.de)?K('<u>Ça fait mal, maintenant</u>','mmal'):''}</div>`);
+    +`<div class="ls">${K('Annuler',c.retour?'mretour':'modif')}${!now&&c.type!=='ajout'&&PROGRAM[d].ex.some(e=>e.n===c.de)?K('<u>Ça fait mal, maintenant</u>','mmal'):''}</div>`);
 }
 // Ce que fait le choix en cours à une liste d’exercices.
 const effet=c=>l=>{
   if(c.type==='oter')return l.filter(x=>x[0]!==c.de);
   if(l.some(x=>x[0]===c.vers))return c.type==='remp'?l.filter(x=>x[0]!==c.de):l;
-  const n=court([BIB[c.vers]])[0];
+  const n=court([BIB[c.vers]])[0];if(c.s)n[1]=c.s;
   return c.type==='ajout'?[...l,n]:l.map(x=>x[0]===c.de?n:x);
 };
 function actionModif(a,x){
@@ -417,11 +447,13 @@ function actionModif(a,x){
   else if(a==='mremp'){ed.choix={type:'remp',de:nom()};ed.muscle=BIB[nom()].m;va('muscle')}
   else if(a==='majout'){ed.choix={type:'ajout'};va('bib')}
   else if(a==='moter'){ed.choix={type:'oter',de:nom()};va('conf')}
+  else if(a==='mdur'){const [j,de]=x.split('|'),m=plusDur().find(y=>y.d===j&&y.de===de);if(m){ed={...ed,jour:j,choix:{type:'remp',de,vers:m.vers,s:m.s,retour:S.view}};va('conf')}}
   else if(a==='biblio'){ed.choix=null;va('bib')}
   else if(a==='bib')va('bib');
   else if(a==='muscle'){ed.muscle=x;va('muscle')}
   else if(a==='mchoix'){fiche=null;ed.choix.vers=x;va('conf')}
-  else if(a==='mok'||a==='mmal'){change(d,effet(ed.choix),a==='mmal');ed.choix=null;va('modif')}
+  else if(a==='mok'||a==='mmal'){change(d,effet(ed.choix),a==='mmal');const r=ed.choix.retour;ed.choix=null;va(r||'modif')}
+  else if(a==='mretour'){const r=ed.choix.retour;ed.choix=null;va(r)}
   else if(a==='mannule'){delete P.attente[d];if(!Object.keys(P.attente).length)P.le='';ecritP()}
   else if(a==='morigine')change(d,()=>court(ORIG[d].ex));
   else return false;
@@ -486,14 +518,15 @@ function statsView(){
   const vues=pts.slice(-8),v=vues.map(p=>p.total),hi=Math.max(...v,1);
   // une séance écourtée ne compte pas comme un recul
   const cmp=pts.filter(p=>p.entiere),delta=cmp.length>1?cmp[cmp.length-1].total-cmp[0].total:null;
-  const harder=[...new Set(all.filter(x=>goals(x.day,x.e).harder).map(x=>x.e.n))];
+  const dur=plusDur(),harder=[...new Set(all.filter(x=>goals(x.day,x.e).harder&&!PLUS[x.e.n]).map(x=>x.e.n))];
   return V('j',H1('Tes progrès')+`<div class="r sel"><span>${esc(n)}</span><span><u>Changer</u></span><select id="pick" aria-label="Exercice">${have.map(x=>`<option ${x===n?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`
     +G(delta===null?v[v.length-1]:(delta>0?'+':delta<0?'−':'')+Math.abs(delta))
     +`<div>${delta===null?`${u}, ${pts.length>1?'à ta dernière séance':'ta première séance'}`:`${u}${delta>0?' de plus':delta<0?' de moins':', pareil'} depuis le début`}</div>`
     +`<div class="ba" role="img" aria-label="Total par séance : ${v.join(', ')}">${vues.map(p=>`<i class="${p.entiere?'':'o'}" style="height:${Math.max(16,p.total/hi*100)}%">${p.total}</i>`).join('')}</div>`
     +(vues.every(p=>p.entiere)?'':'<div class="d">Barre vide : séance écourtée.</div>')
     +R(`Meilleure série : ${Math.max(...pts.map(p=>p.best))}`,pl(pts.length,'séance'))
-    +(harder.length?`<div class="d">Prêt pour plus dur : ${esc(harder.join(', '))}. Prends une variante plus dure.</div>`:'')
+    +(dur.length?`<div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">Prêt pour plus dur</div><div class="li">${marches(dur)}</div></div>`:'')
+    +(harder.length?`<div class="d">Au max : ${esc(harder.join(', '))}. Ralentis la descente.</div>`:'')
     +`<div class="ls">${K('<u>Ma régularité</u>','tab:cal')}<span style="align-self:center;font-size:16.5px">${weekCount()} sur 6 cette semaine</span></div>`,'n')+nav('stats');
 }
 const quand=()=>derniere()?`<div class="d">Dernière copie : ${derniere().split('-').reverse().join('/')}</div>`:'';
@@ -552,13 +585,22 @@ function endView(){
     +(saveMsg?`<div role="alert">${esc(saveMsg)}</div>`:'')+B(saving?'J’enregistre…':'Enregistrer','save','',saving||!ok?'disabled':'')
     +(ok?'':`<div class="d">${!qqch?'Aucune série validée, rien à enregistrer.':'Choisis ton ressenti et ton sommeil.'}</div>`)+`<div class="ls">${K('Revenir à la séance','back')}</div>`);
 }
-const savedView=()=>V('p',H1('Bien joué')+G('BIEN')+G('JOUÉ')+'<div>Ta séance est dans ton journal. Pense à t’étirer.</div>'
-  +(aCopier()?'<div class="d">Tes séances ne sont que sur ce téléphone.</div>'+B('Garder une copie','sors','o'):'')+(copie?`<div role="status">${esc(copie)}</div>`:'')+B('Accueil','home'));
+function savedView(){
+  const l=S.battu||[],reps=l.reduce((a,x)=>a+(x.sec?0:x.gain),0),secs=l.reduce((a,x)=>a+(x.sec?x.gain:0),0),dur=plusDur();
+  const tete=l.length?R('Bien joué',pl(l.length,'exercice')+' battu'+(l.length>1?'s':''))+G(reps?'+'+reps:secs?'+'+secs:'RECORD','min-height:170px')
+      +`<div style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${reps?pl(reps,'répétition')+' de plus':secs?pl(secs,'seconde')+' de plus':'Ta meilleure série à ce jour'}</div>`
+      +`<div class="li">${l.map(x=>`<div class="l"><span>${esc(x.n)}${x.record?'<br><span class="d">Record sur une série</span>':''}</span><b>${x.gain?`<s>+</s>${x.gain}${x.sec?' s':''}`:''}</b></div>`).join('')}</div>`
+    :G('BIEN')+G('JOUÉ');
+  return V('p',H1('Bien joué')+tete+'<div>Ta séance est dans ton journal.</div>'
+    +(dur.length?`<div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">Prêt pour plus dur</div><div class="li">${marches(dur)}</div></div>`:'')
+    +(aCopier()?'<div class="d">Tes séances ne sont que sur ce téléphone.</div>'+B('Garder une copie','sors','o'):'')+(copie?`<div role="status">${esc(copie)}</div>`:'')+B('Accueil','home'));
+}
 
 function save(){
   const r=S.run,label=`${r.day} ${r.name}`;saveMsg='';
   const rows=r.items.filter(e=>e.done.length||e.note).map(e=>[r.date,label,e.n,...[0,1,2,3].map(k=>e.done[k]??''),e.done.reduce((a,b)=>a+b,0),r.feel,r.sleep,[info(e).sec&&'en secondes',e.note,r.pain!=='Non'&&'Douleur : '+r.pain].filter(Boolean).join(' · ')].map(String));
-  try{ecrit([...lit().filter(x=>!rows.some(y=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2])),...rows]);S={view:'saved',run:null}}
+  const gagne=battu(r);
+  try{ecrit([...lit().filter(x=>!rows.some(y=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2])),...rows]);S={view:'saved',run:null,battu:gagne}}
   catch(e){saveMsg='Pas enregistré : ton téléphone manque de place. Ta séance est toujours là, réessaie.'}
   keep();draw();window.scrollTo(0,0);
 }

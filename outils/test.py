@@ -115,6 +115,22 @@ with sync_playwright() as p:
         retour("S.view='conf';ed.choix={type:'oter',de:'Pompes classiques'}", 'modif', 'modif', 'annuler')
         retour("S.view='muscle';fiche='Superman'", 'ferme', 'muscle', 'de la fiche à la liste')
         g.evaluate("S={view:'home',run:null};fiche=null;keep();draw()")
+        # ce qu'on a battu, et la variante plus dure
+        ligne2 = lambda d, sets: [d, 'Lundi PUSH force', 'Pompes classiques', *sets, '0', '7', '7', '']
+        fin = "([r,done,pain])=>{ecrit(r);P=vide();applique();S={view:'home',run:null};start('Lundi');S.run.items[0].done=done;S.run.feel=7;S.run.sleep=7.5;S.run.pain=pain;S.view='end';save()}"
+        g.evaluate(fin, [[ligne2('21/12/2026', ['14', '14', '13', '13'])], [15, 15, 15, 15], 'Non']); g.wait_for_timeout(500); photo('41-battu')
+        verifie('6 répétitions de plus' in g.inner_text('#app') and 'Record' in g.inner_text('#app'), f'{h} : gains et record affichés')
+        verifie(g.evaluate("plusDur().length===1&&plusDur()[0].vers==='Pompes pieds surélevés (chaise)'") is False, f'{h} : rien de proposé si la variante est déjà dans la séance')
+        g.evaluate("P=vide();P.actif.Lundi=court(ORIG.Lundi.ex).filter(x=>x[0]!=='Pompes pieds surélevés (chaise)');applique();draw()"); g.wait_for_timeout(500); photo('42-plus-dur')
+        g.locator('[data-act="mdur:Lundi|Pompes classiques"]').click(); g.wait_for_timeout(500); photo('43-plus-dur-confirmer')
+        a('mretour'); verifie(g.evaluate("S.view==='saved'&&!P.attente.Lundi"), f'{h} : annuler ramène à la fin de séance')
+        g.locator('[data-act="mdur:Lundi|Pompes classiques"]').click(); g.wait_for_timeout(500)
+        a('mok'); verifie(g.evaluate("S.view==='saved'"), f'{h} : après avoir dit oui aussi'); verifie(g.evaluate("P.attente.Lundi[0][0]==='Pompes pieds surélevés (chaise)'&&P.attente.Lundi[0][1]===4&&PROGRAM.Lundi.ex[0].n==='Pompes classiques'&&plusDur().length===0"), f'{h} : la variante plus dure arrive lundi')
+        g.evaluate("S={view:'stats',run:null};P.attente={};P.le='';picked=null;draw()"); g.wait_for_timeout(500); photo('44-progres-plus-dur')
+        verifie(g.locator('[data-act^="mdur:"]').count() == 1, f'{h} : proposée aussi dans Progrès')
+        g.evaluate(fin, [[ligne2('21/12/2026', ['10', '10', '9', '9'])], [11, 10, 9, 9], 'Genou']); g.wait_for_timeout(500)
+        verifie('de plus' not in g.inner_text('#app'), f'{h} : avec une douleur, on ne fête rien')
+        g.evaluate("localStorage.removeItem('coach-programme');P=vide();applique();S={view:'home',run:null};keep();draw()"); g.evaluate("r=>{ecrit(r);draw()}", j4)
         # une séance en cours survit au rechargement (bouton vert)
         g.evaluate("S={view:'home',run:null};start('Lundi');sortie();draw()"); a('ok')
         g.reload(); g.wait_for_timeout(2300)
