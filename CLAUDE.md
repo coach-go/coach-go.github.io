@@ -1,0 +1,38 @@
+# Coach : tout ce qu'il faut savoir avant de toucher à l'appli
+
+Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 × 852, installée depuis Safari sur l'écran d'accueil). En ligne : https://coach-go.github.io. Ce dépôt est public : n'y mettre ni prénom, ni e-mail, ni séances, ni mot de passe, ni dans les fichiers, ni dans les messages de commit.
+
+## Fichiers
+- `index.html` : toute l'appli (styles, lettres géantes, polices et code dans un seul fichier). C'est la source, on la modifie directement. Les lignes `@font-face` et `const GL=` (dessin des lettres) sont énormes : ne pas les afficher en entier. Chercher avec `grep -n … | cut -c1-200`.
+- `sw.js` : fait marcher l'appli sans réseau. Il prend toujours la dernière version en ligne d'abord. Changer `coach-1` seulement si la liste des fichiers gardés change.
+- `manifest.webmanifest`, `icone-*.png`, `ouverture-1179.png` : installation et image d'ouverture. Logo en grand : `outils/logo-1024.png`.
+- `outils/test.py` : joue une vraie séance sur deux tailles de téléphone. À lancer avant chaque mise en ligne (`pip install playwright` puis `playwright install chromium` si besoin), puis REGARDER les captures dans `/tmp/coach-essai`.
+
+## Le code en bref
+- `S` = état de l'écran et séance en cours. `draw()` redessine tout, chaque écran est une fonction : `home`, `setView` (série), `restView` (repos), `endView` (fin), `savedView`, `weekView`, `statsView`, `calView` (régularité), `protView`.
+- Les boutons portent `data-act="action:valeur"`, tout passe par un seul écouteur de clic.
+- `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
+- `goals()` : objectif = la dernière fois, plus une répétition sur la série la plus faible (5 s pour le gainage). C'est le cœur de l'appli.
+- `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
+- `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
+
+## Données : ne jamais les perdre
+Tout est sur le téléphone, dans localStorage :
+- `coach-journal` : une ligne par exercice `[date JJ/MM/AAAA, "Lundi PUSH force", exercice, série 1 à 4, total, ressenti, sommeil, notes]`
+- `coach-v1` : la séance en cours. `coach-prot` : les protéines du jour.
+Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
+
+## Style
+Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits, aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
+- Push `#9e1649`, Jambes `#6b0e31`, Pull `#4e0a24`, Repos et ouverture `#310617`, textes et boutons crème `#f6f3ea`.
+- Deux écrans s'inversent exprès, fond crème et chiffres pourpres : le chrono de repos au fil du temps, et STOP (« J'ai mal »).
+- Gros boutons (76 px de haut), lisibles au sol pendant l'effort. Textes courts, au tutoiement, sans jargon.
+- Avant un gros changement de style, montrer des visuels et attendre le choix. Une petite retouche se fait directement.
+
+## Mettre en ligne
+1. `git pull`, puis modifier.
+2. `python3 outils/test.py`, regarder les captures sur les deux tailles.
+3. Commit avec une adresse anonyme (`noreply@anthropic.com`), message court en français, `git push origin main`. GitHub Pages met environ une minute.
+4. Vérifier que le nouveau code est bien servi sur https://coach-go.github.io, pas seulement que l'envoi est passé.
+5. Rappeler de fermer puis rouvrir l'appli.
+Jamais Netlify. Aucun service payant.
