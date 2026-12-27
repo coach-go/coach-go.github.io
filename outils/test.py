@@ -93,5 +93,10 @@ with sync_playwright() as p:
         g.evaluate('navigator.serviceWorker.ready.then(()=>1)'); g.wait_for_timeout(600); c.set_offline(True); g.reload(); g.wait_for_timeout(2600)
         verifie(g.title() == 'Coach' and g.evaluate("JSON.parse(localStorage.getItem('coach-journal')).length") == 4, f'{h} : marche sans réseau, rien n’est perdu')
         verifie(not err, f'{h} : aucune erreur {err[:2]}'); c.close()
+    # à l'ouverture, l'appli installée se voit d'abord trop courte : le GO doit garder sa taille
+    c = nav.new_context(viewport={'width': 393, 'height': 793}, screen={'width': 393, 'height': 852})
+    c.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
+    g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
+    verifie(g.evaluate("document.getElementById('lo').getBoundingClientRect().height") == 852, 'ouverture : le GO a la hauteur de l’écran'); c.close()
 print('\n' + (f'{len(fautes)} FAUTE(S)' if fautes else 'Tout est bon.'), '· captures dans', SORTIE)
 raise SystemExit(bool(fautes))
