@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="2">
+<meta name="version" content="3">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -50,7 +50,7 @@ main{position:relative;max-width:460px;margin:0 auto}
 @media (max-height:700px){.v{gap:9px;padding-top:calc(var(--h) + 12px)}.B{min-height:66px}.g{min-height:150px}.q{height:84px}.J svg{height:52px}.J>button{min-height:72px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* le bouton vert : une nouvelle version est prête */
-.maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
+.maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
 .maj.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 </style>
 </head>
@@ -153,6 +153,15 @@ function geant(txt){
   for(const ch of String(txt).toUpperCase()){const g=GL[ch];if(!g){x+=50;continue}d+=`<path transform="translate(${x})" d="${g[0]}"/>`;a=Math.min(a,x+g[2]);b=Math.min(b,g[3]);c=Math.max(c,x+g[4]);e=Math.max(e,g[5]);x+=g[1]-4}
   return d?`<svg viewBox="${a} ${b} ${c-a} ${e-b}" preserveAspectRatio="none" aria-hidden="true">${d}</svg>`:'';
 }
+// Pour les chronos : même place pour chaque chiffre et cadre fixe, rien ne bouge d’une seconde à l’autre.
+function compteur(txt,places){
+  const t=String(txt),n=[...'0123456789'].map(c=>GL[c]),pas=Math.max(...n.map(g=>g[1]))-4,haut=Math.min(...n.map(g=>g[3])),bas=Math.max(...n.map(g=>g[5]));
+  let x=0,d='';
+  for(const ch of t){const g=GL[ch],l=/\d/.test(ch)?pas:g[1]-4;d+=`<path transform="translate(${x+(l-g[4]+g[2])/2-g[2]})" d="${g[0]}"/>`;x+=l}
+  const large=x+Math.max(0,(places||t.length)-t.length)*pas;
+  return `<svg viewBox="${(x-large)/2} ${haut} ${large} ${bas-haut}" preserveAspectRatio="none" aria-hidden="true">${d}</svg>`;
+}
+const cadran=()=>compteur(reste(),String(tenue.dur).length);
 const G=(t,st='')=>`<div class="g"${st?` style="${st}"`:''}>${geant(t)}</div>`;
 const R=(a,b='',c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></div>`;
 const B=(l,act,c='',x='')=>`<button class="B ${c}" data-act="${act}" ${x}>${l}</button>`;
@@ -243,7 +252,7 @@ function guideView(){
   const r=S.run,f=S.view==='froid',k=f?'w':genre(r.name),titre=f?'Étirements':'Échauffement',rang=`${r.pas+1} / ${PAS[S.view].length}`;
   const [nom,n,u,c]=PAS[S.view][r.pas];
   if(r.hurt)return V('c',H1('Stop')+R(nom,rang)+G('STOP')+`<div role="alert"><div style="font-size:27px;line-height:1.12;letter-spacing:-.03em;margin-bottom:8px">On arrête ce mouvement.</div>Ne force pas. Si ça persiste, fais voir ça à un kiné ou à un médecin.</div>${B('Passer à la suite','saute')}<div class="ls">${K('En fait, ça va','unhurt')}${K('Tout passer','sortie')}</div>`);
-  return V(k,H1(`${titre}, ${nom}`)+R(titre,rang)+G(tenue?reste():n)+`<div class="r" style="align-items:center"><span style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${nom}</span>${comment(nom)}</div>`
+  return V(k,H1(`${titre}, ${nom}`)+R(titre,rang)+(tenue?`<div class="g">${cadran()}</div>`:G(n))+`<div class="r" style="align-items:center"><span style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${nom}</span>${comment(nom)}</div>`
     +R(`<span class="cs">${tenue?consigne():u==='s'?'secondes':'répétitions'}</span>`,c?'de chaque côté':'')
     +(tenue?B('J’arrête','lache'):u==='s'?B('Lancer le chrono','chrono'):B('Fait','saute'))
     +`<div class="ls">${K('J’ai mal','hurt')}${K('Passer','saute')}${K('Tout passer','sortie')}${f?K('Revenir','back'):K('Accueil','home')}</div>`);
@@ -307,7 +316,7 @@ function setView(){
   const r=S.run,e=cur(),i=info(e),n=e.done.length,full=n>=e.s,k=genre(r.name);
   if(r.hurt)return V('c',H1('Stop')+R(esc(e.n),`${r.i+1} / ${r.items.length}`)+G('STOP')+`<div role="alert"><div style="font-size:27px;line-height:1.12;letter-spacing:-.03em;margin-bottom:8px">On arrête cet exercice.</div>À la place, seulement si tu n’as aucune douleur : ${alt(r.day)}. Si ça persiste, fais voir ça à un kiné ou à un médecin.</div>${B('Passer à la suite','next')}<div class="ls">${K('En fait, ça va','unhurt')}${K('Terminer la séance','finish')}</div>`);
   return V(k,H1(`${e.n}, série ${Math.min(n+1,e.s)} sur ${e.s}`)+`<div>${R(esc(e.n),`${r.i+1} / ${r.items.length}`)}<div class="r" style="align-items:center"><span class="d">${esc(e.tip)}</span>${comment(e.n)}</div></div>`
-    +G(tenue?reste():e.val)+R(tenue?`<span class="cs">${consigne()}</span>`:full?'Exercice terminé':`${i.sec?'Secondes, objectif':'Objectif'} ${e.goal[n]}`,e.prev?`Avant : ${e.prev.sets.join(' ')}`:`${esc(e.r)}, 1re fois`)
+    +(tenue?`<div class="g">${cadran()}</div>`:G(e.val))+R(tenue?`<span class="cs">${consigne()}</span>`:full?'Exercice terminé':`${i.sec?'Secondes, objectif':'Objectif'} ${e.goal[n]}`,e.prev?`Avant : ${e.prev.sets.join(' ')}`:`${esc(e.r)}, 1re fois`)
     +`<div class="Ts">${Array.from({length:e.s},(_,j)=>`<button class="T ${j<n?'on':''}" data-act="redo:${j}" ${j<n?'':'tabindex="-1"'} aria-label="Série ${j+1}${j<n?`, ${e.done[j]}, corriger`:''}">${j<n?e.done[j]:j===n?'en cours':''}</button>`).join('')}</div>`
     +(e.prev&&e.prev.doux?'<div class="d">Reprise en douceur : rien en plus aujourd’hui.</div>':'')
     +(e.harder?'<div class="d">Tu étais au max partout : prends une variante plus dure.</div>':'')
@@ -329,7 +338,7 @@ const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 // Le même écran, dessiné deux fois et inversé : la couleur descend avec le chrono.
 function restView(){
   const e=cur(),n=e.done.length,s=left(),k=genre(S.run.name);
-  const x=c=>`<div class="v" ${c}><div class="r"><span class="msg">${s?'Souffle':'C’est l’heure'}</span><span>${n<e.s?`Ensuite, série ${n+1}`:'Ensuite, autre exercice'}</span></div><div class="g hor">${geant(s?clock(s):'GO')}</div>${R(n<e.s?`Encore ${e.goal[n]} ${info(e).sec?'secondes':'répétitions'}`:esc(S.run.items[S.run.i+1]?.n||'Fin de séance'),'Pas de TikTok')}<div class="bs">${B('<s>+</s> 15 s','more','o')}${B('Repartir','go')}</div></div>`;
+  const x=c=>`<div class="v" ${c}><div class="r"><span class="msg">${s?'Souffle':'C’est l’heure'}</span><span>${n<e.s?`Ensuite, série ${n+1}`:'Ensuite, autre exercice'}</span></div><div class="g hor">${s?compteur(clock(s)):geant('GO')}</div>${R(n<e.s?`Encore ${e.goal[n]} ${info(e).sec?'secondes':'répétitions'}`:esc(S.run.items[S.run.i+1]?.n||'Fin de séance'),'Pas de TikTok')}<div class="bs">${B('<s>+</s> 15 s','more','o')}${B('Repartir','go')}</div></div>`;
   teinte(k);return `<div class="X">${H1('Repos')}${x('')}${x('id="inv" aria-hidden="true" inert style="--k:var(--c);--e:var(--'+k+')"')}</div>`;
 }
 function reglage(){const i=document.getElementById('inv');if(!i)return;const tot=S.run.restAll||cur().rest*1000,k=Math.max(0,Math.min(1,(S.run.rest-Date.now())/tot));i.style.clipPath=`inset(0 0 ${k*100}% 0)`;document.querySelector('meta[name=theme-color]').content='#f6f3ea';return k}
@@ -387,7 +396,7 @@ function draw(){
   $.className=cle!==vue?'neuf':v==='set'&&S.view==='set'||S.view==='prot'?'pop':'';vue=cle;
   if(S.view==='rest'&&S.run){
     let vu=left();reglage();
-    tick=setInterval(()=>{const s=left();reglage();if(s===vu)return;vu=s;document.querySelectorAll('.hor').forEach(h=>h.innerHTML=geant(s?clock(s):'GO'));if(!s){bip(3);document.querySelectorAll('.msg').forEach(m=>m.textContent='C’est l’heure');clearInterval(tick)}},100);
+    tick=setInterval(()=>{const s=left();reglage();if(s===vu)return;vu=s;$.className='';document.querySelectorAll('.hor').forEach(h=>h.innerHTML=s?compteur(clock(s)):geant('GO'));if(!s){bip(3);document.querySelectorAll('.msg').forEach(m=>m.textContent='C’est l’heure');clearInterval(tick)}},100);
   }
   if(tenue){
     let vu=reste(),avant=prepare();
@@ -399,7 +408,7 @@ function draw(){
         if(tenue.cote<tenue.cotes){tenue.cote++;tenue.t0=Date.now()+5000}else{const fin=tenue.fin;fin();if(tenue&&tenue.fin===fin)tenue=null;keep()}
         return draw();
       }
-      if(s!==vu||p!==avant){vu=s;avant=p;$.querySelector('.g').innerHTML=geant(s);$.querySelector('.cs').textContent=consigne()}
+      if(s!==vu||p!==avant){vu=s;avant=p;$.className='';$.querySelector('.g').innerHTML=cadran();$.querySelector('.cs').textContent=consigne()}
     },100);
   }
 }

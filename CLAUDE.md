@@ -25,7 +25,7 @@ Tout est sur le téléphone, dans localStorage :
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 
 ## Style
-Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits, aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
+Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits (seule exception : le bouton vert « Nouveautés prêtes », arrondi en pilule), aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
 - Push `#9e1649`, Jambes `#6b0e31`, Pull `#4e0a24`, Repos et ouverture `#310617`, textes et boutons crème `#f6f3ea`.
 - Deux écrans s'inversent exprès, fond crème et chiffres pourpres : le chrono de repos au fil du temps, et STOP (« J'ai mal »).
 - Gros boutons (76 px de haut), lisibles au sol pendant l'effort. Textes courts, au tutoiement, sans jargon.

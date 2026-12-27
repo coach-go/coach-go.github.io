@@ -82,6 +82,14 @@ with sync_playwright() as p:
         v.screenshot(path=str(SORTIE / f'{h}-23-bouton-vert.png'))
         v.click('[data-act="pick:Lundi"]'); v.click('[data-act="start:Lundi"]')
         verifie(v.locator('.maj').count() == 0, f'{h} : le bouton vert disparaît au lancement'); c2.close()
+        # les chronos ne sautent pas : cadre fixe et aucune animation d'une seconde à l'autre
+        suivi = """(sel)=>new Promise(fin=>{const vus=new Set(),anim=new Set();let k=0;const t=setInterval(()=>{const v=document.querySelector(sel+' svg');vus.add(v.getAttribute('viewBox'));v.getAnimations().forEach(a=>anim.add(a.animationName));if(++k>60){clearInterval(t);fin([vus.size,anim.size])}},50)})"""
+        g.evaluate("S={view:'home',run:null};start('Lundi');sortie();draw()"); a('ok')
+        g.evaluate("S.run.rest=Date.now()+72000;S.run.restAll=90000"); g.wait_for_timeout(1200)
+        r1 = g.evaluate(suivi, '.hor'); verifie(r1 == [1, 0], f'{h} : le repos ne saute pas {r1}'); photo('24-repos-fixe')
+        g.evaluate("S.view='set';S.run.i=5;S.run.items[5].val=30;draw()"); a('chrono'); g.wait_for_timeout(6200)
+        r2 = g.evaluate(suivi, '.g'); verifie(r2 == [1, 0], f'{h} : le chrono de planche ne saute pas {r2}'); photo('25-planche-fixe')
+        g.evaluate("S={view:'home',run:null};keep();draw()")
         g.evaluate('navigator.serviceWorker.ready.then(()=>1)'); g.wait_for_timeout(600); c.set_offline(True); g.reload(); g.wait_for_timeout(2600)
         verifie(g.title() == 'Coach' and g.evaluate("JSON.parse(localStorage.getItem('coach-journal')).length") == 4, f'{h} : marche sans réseau, rien n’est perdu')
         verifie(not err, f'{h} : aucune erreur {err[:2]}'); c.close()
