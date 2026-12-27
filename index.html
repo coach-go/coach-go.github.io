@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="1">
+<meta name="version" content="2">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -407,6 +407,7 @@ $.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
   const [a,x]=b.dataset.act.split(':'),r=S.run;
   reveil();
+  if(a==='start'||a==='resume')document.querySelector('.maj')?.remove();
   if(a!=='drop')armed=false;
   if(a==='lache'&&tenue&&S.view==='set'){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
   if(a!=='chrono')tenue=null;
