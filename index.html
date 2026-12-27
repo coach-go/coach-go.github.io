@@ -103,10 +103,10 @@ const cur=()=>{const r=S.run;return r.items[r.i]};
 function start(day){
   S.run={day,name:PROGRAM[day].name,date:dateFR(),i:0,feel:null,sleep:null,pain:'Non',rest:0,hurt:false,
     items:PROGRAM[day].ex.map(e=>{const x=goals(day,e);return {...e,goal:x.g,prev:x.l,harder:x.harder,done:[],val:x.g[0],note:''}})};
-  S.view='set';keep();draw();veille();
+  S.run.pas=0;S.view='chaud';keep();draw();veille();
 }
 function alt(day){return day==='Lundi'||day==='Jeudi'?'pompes contre un mur, lentes':day==='Mardi'||day==='Vendredi'?'pont fessier au sol, petite amplitude':'reverse snow angel, très lent'}
-function nextExercise(){const r=S.run;r.hurt=false;if(r.i<r.items.length-1){r.i++;S.view='set'}else S.view='end';window.scrollTo(0,0)}
+function nextExercise(){const r=S.run;r.hurt=false;if(r.i<r.items.length-1){r.i++;S.view='set';window.scrollTo(0,0)}else termine()}
 
 /* ---------- V2 : données ---------- */
 const real=()=>(history||[]).filter(r=>r[0]&&r[2]&&!String(r[10]||'').startsWith('Exemple'));
@@ -162,8 +162,29 @@ const genre=n=>/^push/i.test(n)?'p':/^jamb/i.test(n)?'j':/^pull/i.test(n)?'t':'p
 function teinte(k){const s=document.documentElement.style;s.setProperty('--k',`var(--${k})`);s.setProperty('--e',k==='c'?'var(--p)':'var(--c)');document.querySelector('meta[name=theme-color]').content={p:'#9e1649',j:'#6b0e31',t:'#4e0a24',w:'#310617',c:'#f6f3ea'}[k]}
 let chosen=null,armed=false,liste=false,chauffe=null;
 const CHAUD='Jumping jacks 1 min, cercles bras, hanches et épaules (10), chat-vache (10), squats lents (8), world’s greatest stretch (5 par côté).';
-const FROID='30 s chacun : pecs au mur, enfant, fléchisseurs de hanche, ischios, quadris, figure 4, mollets.';
+const FROID='30 s chacun, de chaque côté quand il y en a deux : pecs au mur, enfant, fléchisseurs de hanche, ischios, quadris, figure 4, mollets.';
 const etat=()=>'';
+// Échauffement et étirements guidés : [nom, nombre, 's' ou 'r', 2 si un côté puis l'autre]
+const PAS={
+  chaud:[['Jumping jacks',60,'s'],['Cercles bras, hanches, épaules',10,'r'],['Chat-vache',10,'r'],['Squats lents',8,'r'],['World’s greatest stretch',5,'r',2]],
+  froid:[['Pecs au mur',30,'s',2],['Posture de l’enfant',30,'s'],['Fléchisseurs de hanche',30,'s',2],['Ischios',30,'s',2],['Quadris',30,'s',2],['Figure 4',30,'s',2],['Mollets',30,'s',2]]
+};
+const guide=()=>S.view==='chaud'||S.view==='froid';
+const lance=(dur,cotes,fin)=>{tenue={t0:Date.now()+5000,dur,cote:1,cotes,fin};veille()};
+const chronoPas=()=>{const [,n,u,c]=PAS[S.view][S.run.pas];if(u==='s')lance(n,c||1,()=>{suite();if(guide()&&PAS[S.view][S.run.pas][2]==='s')chronoPas()})};
+function sortie(){const r=S.run;r.hurt=false;tenue=null;if(S.view==='froid'){r.froid=true;S.view='end'}else S.view='set';window.scrollTo(0,0)}
+function suite(){S.run.hurt=false;if(S.run.pas<PAS[S.view].length-1)S.run.pas++;else sortie()}
+// Fin des exercices : les étirements d'abord, si on a fait au moins une série.
+function termine(){const r=S.run;r.hurt=false;if(!r.froid&&r.items.some(e=>e.done.length)){r.pas=0;S.view='froid'}else S.view='end';window.scrollTo(0,0)}
+function guideView(){
+  const r=S.run,f=S.view==='froid',k=f?'w':genre(r.name),titre=f?'Étirements':'Échauffement',rang=`${r.pas+1} / ${PAS[S.view].length}`;
+  const [nom,n,u,c]=PAS[S.view][r.pas];
+  if(r.hurt)return V('c',H1('Stop')+R(nom,rang)+G('STOP')+`<div role="alert"><div style="font-size:27px;line-height:1.12;letter-spacing:-.03em;margin-bottom:8px">On arrête ce mouvement.</div>Ne force pas. Si ça persiste, fais voir ça à un kiné ou à un médecin.</div>${B('Passer à la suite','saute')}<div class="ls">${K('En fait, ça va','unhurt')}${K('Tout passer','sortie')}</div>`);
+  return V(k,H1(`${titre}, ${nom}`)+R(titre,rang)+G(tenue?reste():n)+`<div style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${nom}</div>`
+    +R(`<span class="cs">${tenue?consigne():u==='s'?'secondes':'répétitions'}</span>`,c?'de chaque côté':'')
+    +(tenue?B('J’arrête','lache'):u==='s'?B('Lancer le chrono','chrono'):B('Fait','saute'))
+    +`<div class="ls">${K('J’ai mal','hurt')}${K('Passer','saute')}${K('Tout passer','sortie')}${f?K('Revenir','back'):K('Accueil','home')}</div>`);
+}
 function home(){
   const t=today(),day=chosen||t,p=PROGRAM[day],run=S.run;
   const tuiles=`<div class="Ts">${[...Object.keys(PROGRAM),'Dimanche'].map(d=>`<button class="T ${d===day?'on':''}" data-act="pick:${d}" aria-label="${d}" aria-pressed="${d===day}">${d[0]}</button>`).join('')}</div>`;
@@ -174,7 +195,7 @@ function home(){
   const det=(id,l,x)=>`<button class="l" data-act="ech:${id}" aria-expanded="${chauffe===id}"><span>${l}</span><b>${chauffe===id?'<s>−</s>':'<s>+</s>'}</b></button>${chauffe===id?`<div class="tx">${x}</div>`:''}`;
   return V(k,H1(`${day}, ${p.name}`)+`<div class="r"><span>${day===t?'Aujourd’hui':day}${reste?', '+esc(reste.length<2?'séance '+reste:reste.replace(/^\+\s*/,'et ')):''}</span>${K(`<u>${liste?'Fermer la liste':pl(p.ex.length,'exercice')}</u>`,'liste',`aria-expanded="${liste}"`)}</div>`
     +G(mot(p.name),liste?'flex:0 0 150px;min-height:0':'')
-    +(liste?`<div class="li">${det('a','Échauffement, 8 min',CHAUD)}${p.ex.map(e=>`<div class="l"><span>${esc(e.n)}</span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></div>`).join('')}${det('b','Étirements après',FROID)}</div>`:'')
+    +(liste?`<div class="li">${det('a','Échauffement',CHAUD)}${p.ex.map(e=>`<div class="l"><span>${esc(e.n)}</span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></div>`).join('')}${det('b','Étirements après',FROID)}</div>`:'')
     +tuiles+chiffres
     +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')),'n')+nav('home');
 }
@@ -288,17 +309,17 @@ async function rentre(f){
   draw()}
 // L'écran reste allumé pendant la séance, si le téléphone l'accepte.
 let lampe=null;async function veille(){try{lampe=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)tenue=null;if(!document.hidden&&S.run&&['set','rest'].includes(S.view)){veille();draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tenue=null;if(!document.hidden&&S.run&&['set','rest','chaud','froid'].includes(S.view)){veille();draw()}});
 
 let vue='';
 function draw(){
   clearInterval(tick);
   const v=S.run||S.view==='saved'?S.view:'home';
   const tabs={week:weekView,stats:statsView,cal:calView,prot:protView};
-  const cle=(tabs[S.view]?S.view:v)+'|'+(S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:'');
+  const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:'');
   if(S.view!=='prot')niveau=0;
-  if(S.view!=='set'||!S.run||S.run.hurt)tenue=null;
-  $.innerHTML=(tabs[S.view]||{home,set:setView,rest:restView,end:endView,saved:savedView}[v]||home)();
+  if(!(S.view==='set'||guide())||!S.run||S.run.hurt)tenue=null;
+  $.innerHTML=(tabs[S.view]||{home,set:setView,rest:restView,end:endView,saved:savedView,chaud:guideView,froid:guideView}[v]||home)();
   $.className=cle!==vue?'neuf':v==='set'&&S.view==='set'||S.view==='prot'?'pop':'';vue=cle;
   if(S.view==='rest'&&S.run){
     let vu=left();reglage();
@@ -311,7 +332,7 @@ function draw(){
       if(avant&&!p)bip(1);
       if(!p&&!s){
         clearInterval(tick);bip(3);
-        if(tenue.cote<tenue.cotes){tenue.cote++;tenue.t0=Date.now()+5000}else{cur().val=tenue.dur;tenue=null}
+        if(tenue.cote<tenue.cotes){tenue.cote++;tenue.t0=Date.now()+5000}else{const fin=tenue.fin;fin();if(tenue&&tenue.fin===fin)tenue=null;keep()}
         return draw();
       }
       if(s!==vu||p!==avant){vu=s;avant=p;$.querySelector('.g').innerHTML=geant(s);$.querySelector('.cs').textContent=consigne()}
@@ -323,7 +344,7 @@ $.addEventListener('click',ev=>{
   const [a,x]=b.dataset.act.split(':'),r=S.run;
   reveil();
   if(a!=='drop')armed=false;
-  if(a==='lache'&&tenue){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
+  if(a==='lache'&&tenue&&S.view==='set'){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
   if(a!=='chrono')tenue=null;
   if(a==='save')return save();
   if(a==='sors')return sors();if(a==='tab'||a==='home')copie='';
@@ -331,7 +352,7 @@ $.addEventListener('click',ev=>{
   if(a==='pick'){chosen=x;chauffe=null}
   else if(a==='liste')liste=!liste;
   else if(a==='ech')chauffe=chauffe===x?null:x;
-  else if(a==='tab'){if(r&&['set','rest','end'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
+  else if(a==='tab'){if(r&&['set','rest','end','chaud','froid'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
   else if(a==='day')openDay=openDay===x?null:x;
   else if(a==='month')month=Math.min(0,month+ +x);
   else if(a==='food')saveProt([...items(),+x]);
@@ -340,15 +361,17 @@ $.addEventListener('click',ev=>{
   else if(a==='drop'){if(armed){S={view:'home',run:null};armed=false}else armed=true}
   else if(a==='home'){if(r)r.resume=S.view;S.view='home';window.scrollTo(0,0)}
   else if(a==='plus'||a==='minus'){const e=cur();e.val=Math.max(0,e.val+(a==='plus'?1:-1)*info(e).step)}
-  else if(a==='chrono'){const e=cur();if(e.val>0){tenue={t0:Date.now()+5000,dur:e.val,cote:1,cotes:/côté/.test(e.r)?2:1};veille()}}
-  else if(a==='ok'){const e=cur();e.done.push(e.val);const more=e.done.length<e.s;e.val=more?e.goal[e.done.length]:e.val;if(more||r.i<r.items.length-1){r.restAll=e.rest*1000;r.rest=Date.now()+r.restAll;S.view='rest'}else S.view='end';window.scrollTo(0,0)}
+  else if(a==='chrono'){if(guide())chronoPas();else{const e=cur();if(e.val>0)lance(e.val,/côté/.test(e.r)?2:1,()=>{cur().val=tenue.dur;tenue=null})}}
+  else if(a==='ok'){const e=cur();e.done.push(e.val);const more=e.done.length<e.s;e.val=more?e.goal[e.done.length]:e.val;if(more||r.i<r.items.length-1){r.restAll=e.rest*1000;r.rest=Date.now()+r.restAll;S.view='rest';window.scrollTo(0,0)}else termine()}
   else if(a==='redo'){const e=cur();if(+x<e.done.length){e.val=e.done[+x];e.done.length=+x}}
   else if(a==='go'){if(cur().done.length>=cur().s)nextExercise();else S.view='set'}
   else if(a==='more'){r.rest=Math.max(r.rest,Date.now())+15000;r.restAll=Math.max(r.restAll||0,r.rest-Date.now())}
   else if(a==='next')nextExercise();
   else if(a==='hurt'){r.hurt=true;cur().note='Arrêté : douleur';window.scrollTo(0,0)}
   else if(a==='unhurt'){r.hurt=false;cur().note=''}
-  else if(a==='finish'){r.hurt=false;S.view='end';window.scrollTo(0,0)}
+  else if(a==='finish')termine();
+  else if(a==='saute')suite();
+  else if(a==='sortie')sortie();
   else if(a==='back')S.view='set';
   else if(a==='feel')r.feel=+x;
   else if(a==='sleep')r.sleep=+x;
@@ -356,7 +379,7 @@ $.addEventListener('click',ev=>{
   keep();draw();
 });
 $.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
-if(['set','rest','end'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
+if(['set','rest','end','chaud','froid'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
 draw();load();loadProt();
 /* l'écran d'ouverture : GO se remplit, puis le rideau monte. Un doigt dessus et il s'en va tout de suite. */
 {const lo=document.getElementById('lo'),m=document.querySelector('meta[name=theme-color]'),c=m.content;m.content='#310617';let f=0;
