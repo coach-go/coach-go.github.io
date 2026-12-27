@@ -14,6 +14,8 @@ Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 ×
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
 - `FICHES` : « Comment faire » (3 étapes et l’erreur à éviter) pour chaque exercice et mouvement. Un nouvel exercice doit avoir sa fiche.
+- Bibliothèque : `NEUFS` (exercices en plus, avec leur fiche), `DEJA` (muscle de ceux du programme de départ), `BIB` et `CAT` en sont tirés. Ne jamais renommer un exercice sans convertir le journal.
+- Changer une séance : écrans `modif`, `exo`, `bib`, `muscle`, `conf`. `PROGRAM` = `ORIG` + les changements de `P`, remis à jour par `applique()`. Un changement arrive le lundi suivant ; un lundi avant la séance, tout de suite ; « Ça fait mal », tout de suite.
 - `goals()` : objectif = la dernière fois, plus une répétition sur la série la plus faible (5 s pour le gainage). C'est le cœur de l'appli.
 - `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
@@ -21,6 +23,7 @@ Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 ×
 ## Données : ne jamais les perdre
 Tout est sur le téléphone, dans localStorage :
 - `coach-journal` : une ligne par exercice `[date JJ/MM/AAAA, "Lundi PUSH force", exercice, série 1 à 4, total, ressenti, sommeil, notes]`
+- `coach-programme` : les séances modifiées `{actif, attente, le, min}` (exercices en `[nom, séries, reps]`). Part avec « Garder une copie » (ligne `#programme`).
 - `coach-v1` : la séance en cours. `coach-prot` : les protéines du jour.
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 

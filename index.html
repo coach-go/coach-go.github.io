@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="6">
+<meta name="version" content="7">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -49,6 +49,10 @@ main{position:relative;max-width:460px;margin:0 auto}
 #lo svg{position:absolute;left:18px;right:18px;top:calc(var(--h) + 18px);width:calc(100% - 36px);height:calc(100% - var(--h) - var(--b) - 36px);max-width:none}#lo svg path{fill:var(--j)}#lo svg+svg{animation:lo 1.05s cubic-bezier(.5,0,.15,1) both}#lo svg+svg path{fill:var(--c)}@keyframes lo{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
 @media (max-height:700px){.v{gap:9px;padding-top:calc(var(--h) + 12px)}.B{min-height:66px}.g{min-height:150px}.q{height:84px}.J svg{height:52px}.J>button{min-height:72px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.Bib{min-height:var(--H,100dvh);display:flex;flex-direction:column;background:var(--w);padding:calc(var(--h) + 18px) 0 calc(var(--b) + 10px)}.Bib>.r,.Bib>.ls{padding:0 20px}.Bib>.r{padding-bottom:10px}
+.M{flex:1 1 0;display:grid;grid-template-columns:1fr 36px;gap:14px;align-items:stretch;min-height:64px;padding:10px 20px}.M svg{width:100%;height:100%;min-height:0;display:block}.M path{fill:currentColor}.M span{align-self:end;text-align:right;font-size:16px}
+.M{position:relative}.M svg{position:absolute;left:20px;top:10px;width:calc(100% - 90px);height:calc(100% - 20px)}.M span{grid-column:2;align-self:end}
+.l>.n_{flex:1;min-height:50px;text-align:left}.l>.c_{font:400 25px/1 Anton,Impact,sans-serif;min-height:50px;padding-left:10px}
 /* le bouton vert : une nouvelle version est prête */
 .maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
 .maj.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
@@ -95,7 +99,8 @@ const mal=r=>String(r[10]||'').includes('Arrêté : douleur');
 const fait=r=>[3,4,5,6].map(i=>parseFloat(r[i])).filter(n=>!isNaN(n));
 // On repart de la dernière séance normale. Juste après une douleur (doux), rien en plus.
 function last(day,name){
-  const rows=(history||[]).filter(r=>String(r[1]||'').startsWith(day)&&r[2]===name&&!String(r[10]||'').startsWith('Exemple'));
+  const tous=(history||[]).filter(r=>r[2]===name&&!String(r[10]||'').startsWith('Exemple'));
+  const ici=tous.filter(r=>String(r[1]||'').startsWith(day)),rows=ici.some(x=>!mal(x)&&fait(x).length)?ici:tous;
   const r=rows.filter(x=>!mal(x)&&fait(x).length).pop();
   return r?{date:r[0],sets:fait(r),doux:mal(rows[rows.length-1])||String(rows[rows.length-1][10]||'').includes('Douleur : ')}:null;
 }
@@ -107,7 +112,7 @@ function goals(day,e){
 }
 const cur=()=>{const r=S.run;return r.items[r.i]};
 function start(day){
-  S.run={day,name:PROGRAM[day].name,date:dateFR(),i:0,feel:null,sleep:null,pain:'Non',rest:0,hurt:false,
+  applique();S.run={day,name:PROGRAM[day].name,date:dateFR(),i:0,feel:null,sleep:null,pain:'Non',rest:0,hurt:false,
     items:PROGRAM[day].ex.map(e=>{const x=goals(day,e);return {...e,goal:x.g,prev:x.l,harder:x.harder,done:[],val:x.g[0],note:''}})};
   S.run.pas=0;S.view='chaud';keep();draw();veille();
 }
@@ -131,12 +136,13 @@ function streaks(){
 }
 function weekCount(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const from=iso(d);return [...trained()].filter(k=>k>=from).length}
 function series(name){
-  const by={},ko={},prevu=Math.min(...Object.values(PROGRAM).flatMap(p=>p.ex).filter(e=>e.n===name).map(e=>e.s));
+  const ici=[...Object.values(PROGRAM).flatMap(p=>p.ex).filter(e=>e.n===name).map(e=>e.s),...(P.min[name]?[P.min[name]]:[])];
+  const by={},ko={},attendu=ici.length?Math.min(...ici):BIB[name]?.s||1;
   for(const r of real().filter(r=>r[2]===name)){
     const d=parseFR(r[0]),sets=[3,4,5,6].map(i=>parseFloat(r[i])).filter(n=>!isNaN(n));
     if(d&&sets.length){const k=iso(d);by[k]=by[k]||[];by[k].push(...sets);if(mal(r))ko[k]=1}
   }
-  return Object.keys(by).sort().map(k=>({k,total:by[k].reduce((a,b)=>a+b,0),best:Math.max(...by[k]),entiere:!ko[k]&&by[k].length>=prevu}));
+  return Object.keys(by).sort().map(k=>({k,total:by[k].reduce((a,b)=>a+b,0),best:Math.max(...by[k]),entiere:!ko[k]&&by[k].length>=attendu}));
 }
 
 /* ---------- protéines ---------- */
@@ -231,12 +237,202 @@ const FICHES={
 'Figure 4':['Sur le dos, pose une cheville sur le genou opposé.','Ramène la cuisse vers toi avec les mains.','Tiens, puis change de côté.','Pousser fort sur le genou.'],
 'Mollets':['Mains au mur, une jambe loin derrière.','Talon arrière au sol, avance le bassin.','Tiens, puis change de côté.','Décoller le talon ou donner des à-coups.']
 };
+/* ---------- bibliothèque : les exercices par muscle ---------- */
+const ORIG=PROGRAM;
+const NEUFS={
+Pecs:[
+['Pompes contre un mur',3,'12-20',45,'Corps droit, lentement',['Mains au mur à hauteur de poitrine, pieds reculés.','Plie les coudes pour approcher la poitrine du mur.','Pousse pour revenir, corps bien droit.','Le bassin qui part en arrière.']],
+['Pompes inclinées (mains sur table)',3,'8-15',60,'Table lourde et calée',['Mains sur le bord d’une table lourde, calée contre un mur, pieds reculés.','Descends la poitrine vers le bord.','Pousse jusqu’à tendre les bras.','Une table légère qui peut glisser.']],
+['Pompes sur les genoux',3,'8-15',60,'Ligne droite des genoux à la tête',['Genoux au sol sur un tapis, mains un peu plus larges que les épaules.','Descends la poitrine près du sol.','Pousse en gardant le bassin aligné.','Les fesses en l’air.']],
+['Pompes avec pause en bas',3,'5-10',90,'Arrêt 2 s en bas',['Position de pompe, corps bien droit.','Descends et tiens 2 secondes juste au-dessus du sol.','Pousse sans à-coup.','Poser le ventre au sol pour souffler.']],
+['Pompes archer',3,'4-8/côté',90,'Seulement si les pompes larges sont faciles',['Mains très écartées, corps droit.','Descends vers une main, l’autre bras reste presque tendu.','Reviens au milieu et change de côté.','Forcer si le coude ou l’épaule tire.']],
+['Serrage de paumes',3,'20-30 s',45,'Serre fort, respire',['Debout, paumes l’une contre l’autre devant la poitrine.','Serre fort, coudes écartés.','Tiens en respirant.','Bloquer la respiration.']]],
+Dos:[
+['Rowing sac à dos à deux mains',3,'10-15',60,'Dos plat, genoux pliés',['Debout, buste penché, dos plat, genoux un peu pliés, sac tenu à deux mains.','Tire le sac vers le ventre, coudes près du corps.','Redescends lentement.','Le dos rond, un sac trop lourd.']],
+['Tirage serviette au sol',3,'10-12',45,'Tire sur la serviette tout du long',['À plat ventre, bras devant, une serviette tendue entre les mains.','Ramène la serviette vers le haut de la poitrine, coudes vers les côtes.','Retends les bras lentement.','Lever la tête très haut.']],
+['Nageur au sol',3,'20-30 s',45,'Petits battements, sans forcer',['À plat ventre, bras tendus devant.','Lève un bras et la jambe opposée, puis alterne.','Garde le regard vers le sol.','Se cambrer en donnant des à-coups.']],
+['Extensions du dos au sol',3,'10-12',45,'Monte peu, lentement',['À plat ventre, mains près des tempes, pieds au sol.','Décolle un peu la poitrine, tiens 1 seconde.','Repose lentement.','Monter le plus haut possible.']]],
+'Épaules':[
+['Élévations latérales (bouteilles)',3,'12-20',45,'Pas plus haut que les épaules',['Debout, une bouteille pleine dans chaque main.','Monte les bras sur les côtés jusqu’à la hauteur des épaules.','Redescends lentement.','Balancer le corps pour monter.']],
+['Élévations devant (bouteilles)',3,'10-15',45,'Sans élan',['Debout, une bouteille dans chaque main, devant les cuisses.','Monte les bras devant jusqu’à la hauteur des épaules.','Redescends lentement.','Se pencher en arrière.']],
+['Oiseau penché (bouteilles)',3,'12-15',45,'Dos plat',['Buste penché, dos plat, genoux un peu pliés, bouteilles sous la poitrine.','Ouvre les bras sur les côtés, coudes un peu pliés.','Redescends lentement.','Donner des à-coups avec le dos.']],
+['Développé sac à dos au-dessus de la tête',3,'8-15',60,'Ventre serré, sac léger d’abord',['Debout, sac tenu à deux mains devant les épaules.','Pousse-le au-dessus de la tête.','Redescends lentement aux épaules.','Cambrer le bas du dos.']],
+['Planche touche-épaules',3,'8-10/côté',45,'Bassin immobile',['En position de pompe, pieds écartés.','Touche une épaule avec la main opposée.','Repose et change de côté.','Le bassin qui se balance.']]],
+Bras:[
+['Curl sac à dos',3,'10-15',60,'Coudes près du corps',['Debout, sac tenu à deux mains par les bretelles ou la poignée.','Plie les coudes pour monter le sac.','Redescends lentement.','Se pencher en arrière.']],
+['Curl marteau (bouteilles)',3,'12-15',45,'Pouces vers le haut',['Debout, une bouteille dans chaque main, pouces vers l’avant.','Plie les coudes sans les bouger du corps.','Redescends lentement.','Balancer les bras.']],
+['Extension triceps au-dessus de la tête',3,'10-15',45,'Une bouteille, coudes fixes',['Debout, une bouteille tenue à deux mains au-dessus de la tête.','Plie les coudes pour la descendre derrière la tête.','Tends les bras.','Les coudes qui s’écartent, le dos cambré.']],
+['Extension arrière (bouteilles)',3,'12-15',45,'Seul l’avant-bras bouge',['Buste penché, dos plat, coudes pliés collés aux côtes.','Tends les bras vers l’arrière.','Reviens lentement.','Bouger les coudes.']],
+['Pompes mains serrées',3,'6-12',60,'Coudes le long du corps',['Position de pompe, mains à largeur de poitrine ou un peu moins.','Descends, coudes collés au corps.','Pousse jusqu’à tendre les bras. Sur les genoux si besoin.','Forcer si le poignet ou le coude tire.']],
+['Dips sur chaise genoux pliés',3,'8-12',60,'Version plus facile',['Chaise contre un mur, mains au bord de l’assise, pieds près de toi.','Plie les coudes vers l’arrière, pas plus bas que 90°.','Remonte en t’aidant un peu des jambes.','Les épaules qui montent aux oreilles.']]],
+Jambes:[
+['Squats sur chaise',3,'10-15',60,'Assieds-toi puis relève-toi',['Dos à une chaise calée, pieds largeur d’épaules.','Descends jusqu’à effleurer l’assise.','Relève-toi en poussant dans les talons.','Se laisser tomber sur la chaise.']],
+['Fentes arrière',3,'8-12/jambe',60,'Grand pas en arrière',['Debout, fais un grand pas en arrière.','Descends le genou arrière près du sol.','Pousse sur le pied de devant pour revenir.','Le genou de devant qui rentre.']],
+['Fentes latérales',3,'8-10/jambe',60,'Descends à ton niveau',['Pieds très écartés, pointes vers l’avant.','Plie une jambe en poussant les fesses en arrière, l’autre reste tendue.','Repousse et change de côté.','Forcer si l’intérieur de la cuisse tire.']],
+['Squat sumo',3,'12-20',60,'Pieds larges, pointes ouvertes',['Pieds plus larges que les épaules, pointes vers l’extérieur.','Descends droit, genoux vers les pointes.','Remonte en serrant les fessiers.','Les genoux qui rentrent.']],
+['Squats avec pause',3,'10-15',60,'Arrêt 2 s en bas',['Pieds largeur d’épaules.','Descends et tiens 2 secondes en bas.','Remonte sans rebondir.','Le dos qui s’arrondit.']],
+['Mollets assis (sac sur les genoux)',3,'15-25',45,'Monte haut, lentement',['Assis, pieds à plat, sac lourd sur les genoux.','Monte les talons le plus haut possible.','Redescends lentement.','Aller trop vite.']]],
+Fessiers:[
+['Pont fessier une jambe',3,'8-12/jambe',45,'Bassin à l’horizontale',['Sur le dos, un pied au sol, l’autre jambe levée.','Monte le bassin en serrant le fessier.','Redescends lentement, puis change.','Le bassin qui penche.']],
+['Coups de pied arrière',3,'12-15/jambe',45,'À quatre pattes, dos plat',['À quatre pattes, mains sous les épaules.','Pousse un talon vers le plafond, genou plié.','Redescends sans poser.','Cambrer pour monter plus haut.']],
+['Ouvertures de hanche à quatre pattes',3,'12-15/côté',45,'Sans pencher le buste',['À quatre pattes, ventre serré.','Lève un genou plié sur le côté.','Redescends lentement.','Basculer tout le corps.']],
+['Levés de jambe sur le côté',3,'12-20/côté',30,'Pointe vers l’avant',['Allongé sur le côté, jambe du dessous pliée.','Lève la jambe du dessus, tendue.','Redescends lentement.','Lancer la jambe.']],
+['Coquillage',3,'12-15/côté',30,'Pieds collés',['Allongé sur le côté, genoux pliés, pieds l’un sur l’autre.','Ouvre le genou du dessus sans décoller les pieds.','Referme lentement.','Rouler le bassin en arrière.']],
+['Good morning sans charge',3,'12-15',45,'Hanches en arrière, dos plat',['Debout, mains aux tempes, genoux un peu pliés.','Penche le buste en poussant les fesses en arrière.','Remonte en serrant les fessiers.','Le dos rond.']],
+['Pont fessier marché',3,'8-10/jambe',45,'Le bassin reste haut',['En haut du pont fessier.','Décolle un pied, repose, puis l’autre.','Garde le bassin haut et stable.','Le bassin qui retombe.']]],
+Abdos:[
+['Crunch',3,'12-20',45,'Décolle juste les épaules',['Sur le dos, genoux pliés, mains près des tempes.','Décolle les épaules en soufflant.','Redescends lentement.','Tirer sur la nuque.']],
+['Bird dog',3,'8-10/côté',45,'Lent et stable',['À quatre pattes, mains sous les épaules.','Allonge un bras et la jambe opposée.','Reviens et change de côté.','Le bassin qui tourne.']],
+['Planche sur les genoux',3,'20-40 s',45,'Version plus douce',['Avant-bras et genoux au sol.','Aligne genoux, hanches et épaules.','Tiens en respirant.','Le bas du dos qui se creuse.']],
+['Mountain climbers',3,'20-30 s',45,'Hanches basses',['En position de pompe, mains sous les épaules.','Ramène un genou vers la poitrine, puis l’autre.','Garde un rythme que tu contrôles.','Les fesses qui montent.']],
+['Touches de talons',3,'10-15/côté',30,'Petit mouvement sur le côté',['Sur le dos, genoux pliés, épaules un peu décollées.','Va toucher un talon en penchant sur le côté.','Reviens et change de côté.','Forcer sur la nuque.']],
+['Bicyclette',3,'10-12/côté',45,'Lentement',['Sur le dos, mains près des tempes, jambes levées.','Amène un coude vers le genou opposé, l’autre jambe s’allonge.','Alterne sans te presser.','Le bas du dos qui décolle.']],
+['Genoux vers la poitrine',3,'10-15',45,'Sans élan',['Sur le dos, mains sous les fesses, pieds décollés.','Ramène les genoux vers la poitrine.','Rallonge sans toucher le sol.','Le dos qui se cambre.']]]
+};
+// Où ranger les exercices qui étaient déjà au programme.
+const DEJA={
+Pecs:['Pompes classiques','Pompes pieds surélevés (chaise)','Pompes tempo (3 s descente)','Pompes larges','Pompes explosives'],
+Dos:['Rowing inversé sous table solide','Rowing serviette (porte fermée à clé)','Superman','Reverse snow angel','Rowing sac à dos chargé (livres)','Rowing inversé pieds surélevés','Y-T-W au sol'],
+'Épaules':['Pompes pike','Pompes pike surélevées'],
+Bras:['Dips sur chaise','Pompes diamant','Extensions triceps au sol (mains sur table)','Curl serviette en résistance','Curl serviette'],
+Jambes:['Squats','Squats bulgares (pied sur chaise)','Fentes marchées','Leg curl glissé (serviette)','Mollets sur marche','Chaise murale','Squats sautés','Step-up sur chaise','Mollets unijambistes','Squat tempo (4 s descente)'],
+Fessiers:['Pont fessier','Hip thrust unijambiste (dos sur canapé)','Soulevé de terre roumain 1 jambe'],
+Abdos:['Planche','Dead bug','Hollow body','Planche latérale','Relevés de jambes']
+};
+const MUSCLES=Object.keys(DEJA), BIB={}, CAT={};
+{const base=Object.values(ORIG).flatMap(p=>p.ex);
+ for(const m of MUSCLES){
+  CAT[m]=DEJA[m].map(n=>({...base.find(e=>e.n===n),m}));
+  for(const [n,s,r,rest,tip,f] of NEUFS[m]){CAT[m].push({...ex(n,s,r,rest,tip),m});FICHES[n]=f}
+  for(const e of CAT[m])BIB[e.n]=e;
+ }}
+
+/* ---------- mes changements : ils arrivent le lundi ---------- */
+const PK='coach-programme';
+const vide=()=>({actif:{},attente:{},le:'',min:{}});
+let P=vide();
+try{P={...P,...JSON.parse(localStorage.getItem(PK))}}catch(e){}
+const ecritP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}};
+const court=l=>l.map(e=>[e.n,e.s,e.r]);
+const long=l=>l.filter(x=>BIB[x[0]]).map(([n,s,r])=>({...BIB[n],s:Math.min(4,Math.max(1,+s||3)),r:String(r)}));
+const pareil=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Remet le programme à jour ; vrai si des changements viennent d’arriver.
+function applique(){
+  let neuf=false;
+  if(P.le&&iso(new Date())>=P.le){Object.assign(P.actif,P.attente);P.attente={};P.le='';ecritP();neuf=true}
+  PROGRAM=Object.fromEntries(Object.entries(ORIG).map(([d,p])=>{const l=P.actif[d]&&long(P.actif[d]);return [d,l&&l.length?{name:p.name,ex:l}:p]}));
+  return neuf;
+}
+// Un lundi avant ta séance, ça compte tout de suite. Sinon, le lundi suivant.
+const immediat=()=>new Date().getDay()===1&&!(S.run&&S.run.date===dateFR())&&!real().some(r=>r[0]===dateFR());
+const prochain=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return d};
+const enMots=d=>d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
+const prevu=d=>P.attente[d]||court(PROGRAM[d].ex);
+function change(d,f,tout){
+  applique();
+  for(const e of Object.values(PROGRAM).flatMap(p=>p.ex))P.min[e.n]=Math.min(P.min[e.n]??4,e.s);
+  const actif=court(PROGRAM[d].ex);
+  if(tout||immediat()){
+    P.actif[d]=f(actif);
+    if(P.attente[d])P.attente[d]=f(P.attente[d]);
+  }else{P.attente[d]=f(prevu(d));P.le=iso(prochain())}
+  if(P.attente[d]&&pareil(P.attente[d],P.actif[d]||court(ORIG[d].ex)))delete P.attente[d];
+  if(P.actif[d]&&pareil(P.actif[d],court(ORIG[d].ex)))delete P.actif[d];
+  if(!Object.keys(P.attente).length)P.le='';
+  ecritP();applique();
+}
+
+/* ---------- écrans pour modifier ---------- */
+let ed={jour:'Lundi',i:0,muscle:null,choix:null,de:'module'};
+const ECRANS=['modif','exo','bib','muscle','conf'];
+const va=v=>{S.view=v;window.scrollTo(0,0)};
+const volume=r=>esc(String(r).replace(/\/.*/,''));
+function alertes(d,l){
+  const n=l.reduce((a,x)=>a+x[1],0),a=new Set(long(l).map(e=>e.m)),manque=[...new Set(ORIG[d].ex.map(e=>BIB[e.n].m))].filter(m=>!a.has(m));
+  return (n>24?`<div class="d">Séance longue : ${n} séries.</div>`:'')+(manque.length?`<div class="d">Plus rien pour : ${manque.join(', ').toLowerCase()}.</div>`:'');
+}
+const quandCa=d=>P.attente[d]?`Prévu ${enMots(prochain())}. D’ici là, rien ne bouge.`:immediat()?'C’est lundi : tes changements comptent tout de suite.':`Tes changements arriveront ${enMots(prochain())}.`;
+function modifView(){
+  const d=ed.jour,p=PROGRAM[d],l=prevu(d);
+  return V(genre(p.name),H1(`Modifier le ${d.toLowerCase()}`)+R(`Modifier le ${d.toLowerCase()}`,esc(p.name))+G(mot(p.name),'flex:0 0 130px;min-height:0')
+    +`<div class="d">${quandCa(d)}</div><div class="li">${l.map(([n,s,r],i)=>`<button class="l" data-act="mexo:${i}"><span><u>${esc(n)}</u></span><b>${s}<s>×</s>${volume(r)}</b></button>`).join('')}</div>`
+    +alertes(d,l)+`<div style="margin-top:auto">${B('Ajouter un exercice','majout','o',l.length>=10?'disabled':'')}</div>`
+    +`<div class="ls">${K('Retour','tab:week')}${P.attente[d]?K('Annuler les changements','mannule'):pareil(l,court(ORIG[d].ex))?'':K('Séance d’origine','morigine')}</div>`);
+}
+// « 8-12/jambe » monte ou descend d’un cran ; « max » ne se règle pas.
+function cran(r,sens){
+  const m=String(r).match(/^(\d+)(?:-(\d+))?(.*)$/);if(!m)return null;
+  const sec=/\d\s*s\b/.test(r),pas=sec?5:1,a=+m[1]+sens*pas,b=m[2]?+m[2]+sens*pas:null;
+  if(a<(sec?10:3)||(b||a)>(sec?120:30))return null;
+  return a+(b?'-'+b:'')+m[3];
+}
+function exoView(){
+  const d=ed.jour,l=prevu(d),x=l[ed.i]||l[0],[n,s,r]=x,sec=/\d\s*s\b/.test(r),m=r.match(/^\d+/);
+  const unite=sec?'secondes':'rép.';
+  return V(genre(PROGRAM[d].name),H1(`Régler ${n}`)+R(esc(n),`${ed.i+1} / ${l.length}`)+G(`${s}X${m?m[0]:'MAX'}`)
+    +R(`${s} série${s>1?'s':''} de ${esc(r)}`,comment(n),'')
+    +`<div class="bs">${B('<s>−</s> Série','mserie:-1','o',s<=1?'disabled':'')}${B('<s>+</s> Série','mserie:1','o',s>=4?'disabled':'')}</div>`
+    +`<div class="bs">${B(`<s>−</s> ${unite}`,'mrep:-1','o',cran(r,-1)?'':'disabled')}${B(`<s>+</s> ${unite}`,'mrep:1','o',cran(r,1)?'':'disabled')}</div>`
+    +B('Remplacer','mremp')
+    +`<div class="ls">${K('Monter','mordre:-1',ed.i?'':'disabled')}${K('Descendre','mordre:1',ed.i<l.length-1?'':'disabled')}${K('Enlever','moter',l.length>1?'':'disabled')}</div>`
+    +`<div class="d">${quandCa(d)}</div><div class="ls">${K('<u>Retour</u>','modif')}</div>`);
+}
+function bibView(){
+  teinte('w');const c=['p','j','t'];
+  return `<div class="Bib">${H1('Bibliothèque')}${R('Bibliothèque',ed.choix?'Choisis un muscle':`${Object.keys(BIB).length} exercices`)}${MUSCLES.map((m,i)=>`<button class="M" style="background:var(--${c[i%3]})" data-act="muscle:${m}" aria-label="${m}, ${CAT[m].length} exercices">${geant(m)}<span>${CAT[m].length}</span></button>`).join('')}<div class="ls">${K('Retour',ed.choix?(ed.choix.type==='ajout'?'modif':'mexo:'+ed.i):'tab:week')}</div></div>`;
+}
+function muscleView(){
+  const m=ed.muscle,ch=ed.choix,la=ch?prevu(ed.jour).map(x=>x[0]):[];
+  const ou_=n=>Object.keys(PROGRAM).find(d=>PROGRAM[d].ex.some(e=>e.n===n));
+  return V('j',H1(m)+R(`${m}, ${CAT[m].length} exercices`,ch?`Pour le ${ed.jour.toLowerCase()}`:'')+G(m,'flex:0 0 130px;min-height:0')
+    +`<div class="li">${CAT[m].map(e=>`<div class="l"><button class="n_" data-act="fiche:${esc(e.n)}"><u>${esc(e.n)}</u></button>${ch?(la.includes(e.n)?'<span class="d">Déjà là</span>':`<button class="c_" data-act="mchoix:${esc(e.n)}" aria-label="Choisir ${esc(e.n)}">Choisir</button>`):`<span class="d">${ou_(e.n)||''}</span>`}</div>`).join('')}</div>`
+    +`<div class="ls" style="margin-top:auto">${K(ch?'<u>Autre muscle</u>':'<u>Retour</u>','bib')}</div>`);
+}
+function confView(){
+  const d=ed.jour,c=ed.choix,now=immediat(),l=prevu(d),f=effet(c),apres=f(l);
+  const de=c.de&&l.find(x=>x[0]===c.de),vers=c.vers&&apres.find(x=>x[0]===c.vers),quand=now?new Date():prochain();
+  const ligne=(t,x)=>`<div class="l"><span>${t} : ${esc(x[0])}</span><b>${x[1]}<s>×</s>${volume(x[2])}</b></div>`;
+  const titre={remp:'Remplacer',ajout:'Ajouter',oter:'Enlever'}[c.type];
+  return V(genre(PROGRAM[d].name),H1(`${titre}, ${d}`)+R(titre,d)+G(quand.getDate())
+    +`<div style="font-size:27px;line-height:1.12;letter-spacing:-.03em">${now?'Dès aujourd’hui':'Prévu '+enMots(quand)}</div>`
+    +`<div class="li">${de?ligne('Avant',de):''}${vers?ligne('Après',vers):''}</div>`+alertes(d,apres)
+    +B(now?'Valider':'Prévoir pour lundi','mok')
+    +`<div class="ls">${K('Annuler','modif')}${!now&&c.type!=='ajout'&&PROGRAM[d].ex.some(e=>e.n===c.de)?K('<u>Ça fait mal, maintenant</u>','mmal'):''}</div>`);
+}
+// Ce que fait le choix en cours à une liste d’exercices.
+const effet=c=>l=>{
+  if(c.type==='oter')return l.filter(x=>x[0]!==c.de);
+  if(l.some(x=>x[0]===c.vers))return c.type==='remp'?l.filter(x=>x[0]!==c.de):l;
+  const n=court([BIB[c.vers]])[0];
+  return c.type==='ajout'?[...l,n]:l.map(x=>x[0]===c.de?n:x);
+};
+function actionModif(a,x){
+  const d=ed.jour,l=()=>prevu(d),nom=()=>l()[ed.i][0];
+  if(a==='modif'){ed.choix=null;va('modif')}
+  else if(a==='mjour'){ed={...ed,jour:x,choix:null};va('modif')}
+  else if(a==='mexo'){ed.i=+x;ed.choix=null;va('exo')}
+  else if(a==='mserie'){const n=nom();change(d,q=>q.map(e=>e[0]===n?[e[0],Math.min(4,Math.max(1,e[1]+ +x)),e[2]]:e))}
+  else if(a==='mrep'){const n=nom();change(d,q=>q.map(e=>e[0]===n?[e[0],e[1],cran(e[2],+x)||e[2]]:e))}
+  else if(a==='mordre'){const n=nom(),j=ed.i+ +x;change(d,q=>{const c=[...q],i=c.findIndex(e=>e[0]===n),k=i+ +x;if(i>=0&&k>=0&&k<c.length)[c[i],c[k]]=[c[k],c[i]];return c});ed.i=j}
+  else if(a==='mremp'){ed.choix={type:'remp',de:nom()};ed.muscle=BIB[nom()].m;va('muscle')}
+  else if(a==='majout'){ed.choix={type:'ajout'};va('bib')}
+  else if(a==='moter'){ed.choix={type:'oter',de:nom()};va('conf')}
+  else if(a==='biblio'){ed.choix=null;va('bib')}
+  else if(a==='muscle'){ed.muscle=x;va('muscle')}
+  else if(a==='mchoix'){fiche=null;ed.choix.vers=x;va('conf')}
+  else if(a==='mok'||a==='mmal'){change(d,effet(ed.choix),a==='mmal');ed.choix=null;va('modif')}
+  else if(a==='mannule'){delete P.attente[d];if(!Object.keys(P.attente).length)P.le='';ecritP()}
+  else if(a==='morigine')change(d,()=>court(ORIG[d].ex));
+  else return false;
+  return true;
+}
+
 let fiche=null,ou=0;
 const comment=n=>`<button data-act="fiche:${esc(n)}" style="font-size:16px;min-height:44px;flex:none"><u>Comment faire</u></button>`;
 function ficheView(){
   const f=FICHES[fiche],k=S.run&&['set','chaud'].includes(S.view)?genre(S.run.name):'w';
   return V(k,H1(`Comment faire : ${fiche}`)+R(esc(fiche))+G(mot(fiche.replace(/[-’].*/,'')),'flex:0 0 130px;min-height:0')
-    +`<div class="li">${f.slice(0,3).map((t,i)=>`<div class="l pas"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div><div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">À éviter</div>${f[3]}</div><div class="d">Si ça fait mal, arrête.</div><div style="margin-top:auto">${B('Retour','ferme')}</div>`);
+    +`<div class="li">${f.slice(0,3).map((t,i)=>`<div class="l pas"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div><div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">À éviter</div>${f[3]}</div><div class="d">Si ça fait mal, arrête.</div><div style="margin-top:auto">${S.view==='muscle'&&ed.choix&&!prevu(ed.jour).some(x=>x[0]===fiche)?B('Choisir','mchoix:'+esc(fiche))+'<div class="ls">'+K('<u>Retour</u>','ferme')+'</div>':B('Retour','ferme')}</div>`);
 }
 // Échauffement et étirements guidés : [nom, nombre, 's' ou 'r', 2 si un côté puis l'autre]
 const PAS={
@@ -269,7 +465,7 @@ function home(){
   const det=(id,l,x)=>`<button class="l" data-act="ech:${id}" aria-expanded="${chauffe===id}"><span>${l}</span><b>${chauffe===id?'<s>−</s>':'<s>+</s>'}</b></button>${chauffe===id?`<div class="tx">${x}</div>`:''}`;
   return V(k,H1(`${day}, ${p.name}`)+`<div class="r"><span>${day===t?'Aujourd’hui':day}${reste?', '+esc(reste.length<2?'séance '+reste:reste.replace(/^\+\s*/,'et ')):''}</span>${K(`<u>${liste?'Fermer la liste':pl(p.ex.length,'exercice')}</u>`,'liste',`aria-expanded="${liste}"`)}</div>`
     +G(mot(p.name),liste?'flex:0 0 150px;min-height:0':'')
-    +(liste?`<div class="li">${det('a','Échauffement',CHAUD)}${p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')}${det('b','Étirements après',FROID)}</div>`:'')
+    +(liste?`<div class="li">${det('a','Échauffement',CHAUD)}${p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')}${det('b','Étirements après',FROID)}<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+day)}</div></div>`:'')
     +tuiles+chiffres
     +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')),'n')+nav('home');
 }
@@ -278,14 +474,14 @@ function weekView(){
   const t=today();teinte('w');
   return `<div style="min-height:var(--H,100dvh);padding-bottom:calc(var(--b) + 74px);background:var(--w)">${H1('Ma semaine')}<div>${[...Object.keys(PROGRAM),'Dimanche'].map(d=>{
     const p=PROGRAM[d],o=openDay===d;
-    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?'<br><span class="d">aujourd’hui</span>':''}</span>${geant(p?mot(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`):'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}</div></div>`+nav('week');
+    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?'<br><span class="d">aujourd’hui</span>':''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?mot(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section></div></div>`+nav('week');
 }
 const attente=()=>sync==='ok'?'':etat();
 function statsView(){
   const all=Object.entries(PROGRAM).flatMap(([day,p])=>p.ex.map(e=>({day,e})));
-  const names=[...new Set(all.map(x=>x.e.n))],have=names.filter(n=>series(n).length);
+  const names=[...new Set([...all.map(x=>x.e.n),...real().map(r=>r[2])])],have=names.filter(n=>series(n).length);
   if(!have.length)return V('j',H1('Tes progrès')+R('Tes progrès',`${weekCount()} sur 6 cette semaine`)+G('0')+(sync==='ok'?'<div>Ta première séance enregistrée lance la courbe. Au boulot.</div>':attente())+`<div class="ls">${K('<u>Ma régularité</u>','tab:cal')}</div>`,'n')+nav('stats');
-  const n=have.includes(picked)?picked:have[0],pts=series(n),e=all.find(x=>x.e.n===n).e,u=info(e).unit==='s'?'secondes':'répétitions';
+  const n=have.includes(picked)?picked:have[0],pts=series(n),e=all.find(x=>x.e.n===n)?.e||BIB[n]||ex(n,1,'8',60,''),u=info(e).unit==='s'?'secondes':'répétitions';
   const vues=pts.slice(-8),v=vues.map(p=>p.total),hi=Math.max(...v,1);
   // une séance écourtée ne compte pas comme un recul
   const cmp=pts.filter(p=>p.entiere),delta=cmp.length>1?cmp[cmp.length-1].total-cmp[0].total:null;
@@ -369,28 +565,34 @@ function save(){
 const TETE=['Date','Séance','Exercice','Série 1','Série 2','Série 3','Série 4','Total','Ressenti','Sommeil','Notes'];
 let copie='';
 const CK='coach-copie';
+const touche=()=>Object.keys(P.actif).length+Object.keys(P.attente).length>0;
+// Le programme d’une copie ne remplace jamais des changements faits sur ce téléphone.
+function reprendProgramme(texte){
+  const l=texte.split(/\r?\n/).find(x=>x.startsWith('#programme\t'));if(!l||touche())return false;
+  try{const q=JSON.parse(l.slice(11));P={...vide(),...q};ecritP();applique();return touche()}catch(e){return false}
+}
 const derniere=()=>{try{return localStorage.getItem(CK)||''}catch(e){return ''}};
 const aCopier=()=>{const d=derniere();return real().length>0&&(!d||(new Date(iso(new Date()))-new Date(d))/864e5>=7)};
 const notee=()=>{try{localStorage.setItem(CK,iso(new Date()))}catch(e){}};
 async function sors(){
-  const x=[TETE,...lit()].map(l=>l.join('\t')).join('\n'),f=new File([x],'journal-coach.txt',{type:'text/plain'});
+  const x=[TETE,...lit(),...(touche()?[['#programme',JSON.stringify(P)]]:[])].map(l=>l.join('\t')).join('\n'),f=new File([x],'journal-coach.txt',{type:'text/plain'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});notee();copie='Copie faite.'}else{await navigator.clipboard.writeText(x);notee();copie='Journal copié. Colle-le dans une note.'}}catch(e){if(e.name==='AbortError')return;copie='La copie n’a pas marché.'}
   draw()}
 async function rentre(f){
-  try{const l=(await f.text()).split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x.length>=8&&/^\d{2}\/\d{2}\/\d{4}$/.test(x[0]));
+  try{const texte=await f.text(),repris=reprendProgramme(texte),l=texte.split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x.length>=8&&/^\d{2}\/\d{2}\/\d{4}$/.test(x[0]));
     if(!l.length){copie='Ce fichier n’est pas un journal du coach.';return draw()}
-    const a=lit(),n=l.filter(y=>!a.some(x=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2]));ecrit([...a,...n].sort((p,q)=>parseFR(p[0])-parseFR(q[0])));copie=n.length?pl(n.length,'exercice')+' de retour.':'Tout était déjà là.'}catch(e){copie='Fichier illisible.'}
+    const a=lit(),n=l.filter(y=>!a.some(x=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2]));ecrit([...a,...n].sort((p,q)=>parseFR(p[0])-parseFR(q[0])));copie=(n.length?pl(n.length,'exercice')+' de retour.':'Tout était déjà là.')+(repris?' Ton programme aussi.':'')}catch(e){copie='Fichier illisible.'}
   draw()}
 // L'écran reste allumé pendant la séance, si le téléphone l'accepte.
 let lampe=null;async function veille(){try{lampe=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)tenue=null;if(!document.hidden&&S.run&&['set','rest','chaud','froid'].includes(S.view)){veille();draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tenue=null;if(!document.hidden&&applique())draw();if(!document.hidden&&S.run&&['set','rest','chaud','froid'].includes(S.view)){veille();draw()}});
 
 let vue='';
 function draw(){
-  clearInterval(tick);
+  clearInterval(tick);applique();
   const v=S.run||S.view==='saved'?S.view:'home';
-  const tabs={week:weekView,stats:statsView,cal:calView,prot:protView};
-  const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:'');
+  const tabs={week:weekView,stats:statsView,cal:calView,prot:protView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,conf:confView};
+  const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:ECRANS.includes(S.view)?ed.jour+ed.muscle:'');
   if(S.view!=='prot')niveau=0;
   if(!(S.view==='set'||guide())||!S.run||S.run.hurt)tenue=null;
   if(fiche){tenue=null;$.innerHTML=ficheView();$.className='';vue='';return}
@@ -422,6 +624,7 @@ $.addEventListener('click',ev=>{
   if(a!=='drop')armed=false;
   if(a==='lache'&&tenue&&S.view==='set'){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
   if(a!=='chrono')tenue=null;
+  if(actionModif(a,x)){keep();return draw()}
   if(a==='fiche'){fiche=x;ou=scrollY;tenue=null;draw();return window.scrollTo(0,0)}
   if(a==='ferme'){fiche=null;draw();return window.scrollTo(0,ou)}
   if(a==='save')return save();
@@ -458,7 +661,8 @@ $.addEventListener('click',ev=>{
 });
 $.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
 if(['set','rest','end','chaud','froid'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
-draw();load();loadProt();
+if(ECRANS.includes(S.view))S.view='week';
+applique();draw();load();loadProt();
 /* l'écran d'ouverture : GO se remplit, puis le rideau monte. Un doigt dessus et il s'en va tout de suite. */
 {const lo=document.getElementById('lo'),m=document.querySelector('meta[name=theme-color]'),c=m.content;m.content='#310617';let f=0;
  const fin=()=>{if(f++)return;m.content=c;lo.classList.add('z');$.className='';void $.offsetWidth;$.className='neuf';setTimeout(()=>lo.remove(),600)};
@@ -467,7 +671,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 /* bouton vert « Nouveautés prêtes » : on compare la version ouverte à celle en ligne, à l'ouverture puis à chaque retour dans l'appli */
 {const ici=document.querySelector('meta[name=version]').content;let vu='',der=0;
- const occupe=()=>S.run&&!['home','week','stats','cal','prot'].includes(S.view);
+ const occupe=()=>S.run&&!['home','week','stats','cal','prot',...ECRANS].includes(S.view);
  const regarde=async()=>{
   if(document.hidden||occupe()||document.querySelector('.maj')||Date.now()-der<60000)return;der=Date.now();
   try{const r=await fetch('./',{cache:'no-store'});if(!r.ok)return;
