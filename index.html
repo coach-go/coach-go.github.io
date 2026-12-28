@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="ouvre cache">
 <head>
 <meta charset="utf-8">
 <title>Coach</title>
@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="9">
+<meta name="version" content="10">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -53,12 +53,16 @@ main{position:relative;max-width:460px;margin:0 auto}
 .M{flex:1 1 0;display:grid;grid-template-columns:1fr 36px;gap:14px;align-items:stretch;min-height:64px;padding:10px 20px}.M svg{width:100%;height:100%;min-height:0;display:block}.M path{fill:currentColor}.M span{align-self:end;text-align:right;font-size:16px}
 .M{position:relative}.M svg{position:absolute;left:20px;top:10px;width:calc(100% - 90px);height:calc(100% - 20px)}.M span{grid-column:2;align-self:end}
 .l>.n_{flex:1;min-height:50px;text-align:left}.l>.c_{font:400 25px/1 Anton,Impact,sans-serif;min-height:50px;padding-left:10px}
+/* pendant l'ouverture : rien de rouge derrière le GO, sinon l'iPhone en fait un dégradé en haut de l'écran */
+html.ouvre,html.ouvre body{background:var(--w)}html.cache .nav{visibility:hidden}html.i15 #lo svg{top:77px;height:723px}
 /* le bouton vert : une nouvelle version est prête */
 .maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
 .maj.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 </style>
 <script>/* Appli installée : au lancement l'iPhone annonce parfois une page trop courte (59 points de moins). On prend la hauteur de l'écran. */
-if(navigator.standalone&&screen.height>screen.width&&innerHeight>innerWidth)document.documentElement.style.setProperty('--H',screen.height+'px');</script>
+if(navigator.standalone&&screen.height>screen.width&&innerHeight>innerWidth)document.documentElement.style.setProperty('--H',screen.height+'px');
+/* Au tout premier affichage l'iPhone ne connaît pas encore ses marges : le GO serait trop grand puis sauterait. On le fige comme sur l'image d'ouverture. */
+if(navigator.standalone&&screen.width===393&&screen.height===852)document.documentElement.classList.add('i15');</script>
 </head>
 <body>
 <div id="lo" aria-hidden="true"><svg viewBox="64 -1776 1847 1792" preserveAspectRatio="none"><path d="M441 16Q64 16 64 -524V-1283Q64 -1776 496 -1776Q674 -1776 769 -1704Q864 -1633 900 -1496Q936 -1359 936 -1162H592V-1318Q592 -1375 576 -1414Q561 -1452 512 -1452Q451 -1452 432 -1411Q412 -1370 412 -1321V-468Q412 -397 430 -352Q449 -308 503 -308Q559 -308 578 -352Q596 -397 596 -470V-721H502V-1025H932V0H791L731 -148Q639 16 441 16ZM1477 16Q1266 16 1154 -112Q1043 -239 1043 -480V-1316Q1043 -1542 1154 -1659Q1264 -1776 1477 -1776Q1690 -1776 1800 -1659Q1911 -1542 1911 -1316V-480Q1911 -239 1800 -112Q1688 16 1477 16ZM1480 -308Q1560 -308 1560 -463V-1322Q1560 -1452 1482 -1452Q1394 -1452 1394 -1319V-461Q1394 -379 1414 -344Q1434 -308 1480 -308Z"/></svg><svg viewBox="64 -1776 1847 1792" preserveAspectRatio="none"><path d="M441 16Q64 16 64 -524V-1283Q64 -1776 496 -1776Q674 -1776 769 -1704Q864 -1633 900 -1496Q936 -1359 936 -1162H592V-1318Q592 -1375 576 -1414Q561 -1452 512 -1452Q451 -1452 432 -1411Q412 -1370 412 -1321V-468Q412 -397 430 -352Q449 -308 503 -308Q559 -308 578 -352Q596 -397 596 -470V-721H502V-1025H932V0H791L731 -148Q639 16 441 16ZM1477 16Q1266 16 1154 -112Q1043 -239 1043 -480V-1316Q1043 -1542 1154 -1659Q1264 -1776 1477 -1776Q1690 -1776 1800 -1659Q1911 -1542 1911 -1316V-480Q1911 -239 1800 -112Q1688 16 1477 16ZM1480 -308Q1560 -308 1560 -463V-1322Q1560 -1452 1482 -1452Q1394 -1452 1394 -1319V-461Q1394 -379 1414 -344Q1434 -308 1480 -308Z"/></svg></div>
@@ -708,7 +712,7 @@ if(ECRANS.includes(S.view))S.view='week';
 applique();draw();load();loadProt();
 /* l'écran d'ouverture : GO se remplit, puis le rideau monte. Un doigt dessus et il s'en va tout de suite. */
 {const lo=document.getElementById('lo'),m=document.querySelector('meta[name=theme-color]'),c=m.content;m.content='#310617';let f=0;
- const fin=()=>{if(f++)return;m.content=c;lo.classList.add('z');$.className='';void $.offsetWidth;$.className='neuf';setTimeout(()=>lo.remove(),600)};
+ const fin=()=>{if(f++)return;m.content=c;lo.classList.add('z');document.documentElement.classList.remove('cache');setTimeout(()=>document.documentElement.classList.remove('ouvre'),500);$.className='';void $.offsetWidth;$.className='neuf';setTimeout(()=>lo.remove(),600)};
  lo.addEventListener('pointerdown',fin);setTimeout(fin,1350)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});

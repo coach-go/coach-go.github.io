@@ -85,6 +85,7 @@ with sync_playwright() as p:
         a('liste'); photo('37-nouvelle-liste'); a('liste')
         g.evaluate("S={view:'week',run:null};draw()"); a('biblio'); photo('38-bibliotheque'); a('muscle:Jambes'); photo('39-jambes')
         # lundi avant la séance : tout de suite ; après : le lundi suivant
+        g.evaluate("ecrit(lit().filter(r=>r[0]!==dateFR()))")
         g.evaluate("S={view:'week',run:null};openDay='Mardi';draw()"); a('mjour:Mardi'); a('mexo:0'); a('mserie:-1')
         verifie(g.evaluate("PROGRAM.Mardi.ex[0].s===3&&!P.attente.Mardi"), f'{h} : lundi avant la séance, c’est immédiat')
         g.evaluate("start('Lundi')"); g.wait_for_timeout(300); g.evaluate("S.view='week';ed.jour='Mardi';ed.i=0;actionModif('mserie','1');draw()"); g.wait_for_timeout(300)
@@ -164,7 +165,11 @@ with sync_playwright() as p:
     c.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
     g = c.new_page(); g.goto(URL); g.wait_for_timeout(200)
     verifie(g.evaluate("document.getElementById('lo').getBoundingClientRect().height") == 852, 'ouverture : le GO a la hauteur de l’écran')
+    etat = "[document.querySelector('#lo svg').getBoundingClientRect().top,document.querySelector('#lo svg').getBoundingClientRect().height,getComputedStyle(document.body).backgroundColor,getComputedStyle(document.documentElement).backgroundColor]"
+    v = g.evaluate(etat)
+    verifie(v == [77, 723, 'rgb(49, 6, 23)', 'rgb(49, 6, 23)'], f'ouverture : GO à la place de l’image et fond sombre, même sans marges connues {v}')
     g.wait_for_timeout(2300)
+    verifie(g.evaluate("getComputedStyle(document.body).backgroundColor!=='rgb(49, 6, 23)'&&getComputedStyle(document.querySelector('.nav')).visibility==='visible'"), 'après l’ouverture, couleurs et menu reviennent')
     verifie(g.evaluate("[document.documentElement,document.querySelector('.v')].every(e=>e.getBoundingClientRect().height>=852)"), 'page trop courte annoncée : l’appli prend quand même tout l’écran')
     g.screenshot(path=str(SORTIE / 'installee.png')); c.close()
 print('\n' + (f'{len(fautes)} FAUTE(S)' if fautes else 'Tout est bon.'), '· captures dans', SORTIE)
