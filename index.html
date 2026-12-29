@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="12">
+<meta name="version" content="13">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -56,7 +56,7 @@ main{position:relative;max-width:460px;margin:0 auto}
 /* pendant l'ouverture : rien de rouge derrière le GO, sinon l'iPhone en fait un dégradé en haut de l'écran */
 html.ouvre,html.ouvre body{background:var(--w)}html.cache .nav{visibility:hidden}html.i15 #lo svg{top:77px;height:723px}
 /* Maison ou Salle : la seule autre forme arrondie, comme sur iPhone */
-.porte{justify-content:center;align-items:center}.seg{position:relative;display:flex;width:100%;max-width:340px;padding:5px;border-radius:999px;background:rgba(246,243,234,.16);touch-action:none}.seg button{position:relative;flex:1;min-height:66px;border-radius:999px;text-align:center;font-weight:700;font-size:21px;touch-action:none;transition:color .2s}.seg .on{color:var(--w)}
+.porte{justify-content:center;align-items:center}.seg{position:relative;display:flex;width:100%;max-width:340px;padding:5px;border-radius:999px;background:rgba(246,243,234,.16);touch-action:pan-y}.cote{display:flex;justify-content:center;padding:26px 20px}.seg button{position:relative;flex:1;min-height:66px;border-radius:999px;text-align:center;font-weight:700;font-size:21px;touch-action:pan-y;transition:color .2s}.seg .on{color:var(--w)}
 .seg i{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:999px;background:var(--c);transition:transform .28s cubic-bezier(.3,1.25,.5,1),scale .15s}.seg.droite i{transform:translateX(100%)}.seg.tient i{transition:scale .15s;scale:1.05}
 /* le bouton vert : une nouvelle version est prête */
 .maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
@@ -680,10 +680,10 @@ function home(){
 }
 let openDay=today(),picked=null,month=0;
 function weekView(){
-  const salle=LIEU==='salle',t=salle?suivante():today(),autre=salle?'maison':'salle';teinte('w');
+  const salle=LIEU==='salle',t=salle?suivante():today();teinte('w');
   return `<div style="min-height:var(--H,100dvh);padding-bottom:calc(var(--b) + 74px);background:var(--w)">${H1('Ma semaine')}<div>${(salle?cles():[...cles(),'Dimanche']).map(d=>{
     const p=PROGRAM[d],o=openDay===d;
-    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?mot(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><section class="J" style="--f:var(--w)"><button data-act="lieu:${autre}" aria-label="Passer côté ${autre}"><span>Changer<br>de côté</span>${geant(autre)}</button></section></div></div>`+nav('week');
+    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?mot(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><div class="cote">${pastille()}</div></div></div>`+nav('week');
 }
 const attente=()=>sync==='ok'?'':etat();
 function statsView(){
@@ -841,13 +841,18 @@ let porte=!S.run;
 if(S.run)LIEU=S.run.lieu||'maison';
 function porteView(){
   teinte('w');
-  return `<div class="v porte">${H1('Maison ou salle')}<div class="seg ${LIEU==='salle'?'droite':''}"><i></i>${['maison','salle'].map(x=>`<button class="${x===LIEU?'on':''}" data-act="lieu:${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div>`;
+  return `<div class="v porte">${H1('Maison ou salle')}${pastille()}</div>`;
 }
+const pastille=()=>`<div class="seg ${LIEU==='salle'?'droite':''}"><i></i>${['maison','salle'].map(x=>`<button class="${x===LIEU?'on':''}" data-act="lieu:${x}" aria-pressed="${x===LIEU}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>`;
 // La pastille se touche ou se glisse : elle arrive à sa place, puis on entre.
-let glisse=null,glisse_fini=0,entree=0;
+let glisse=null,glisse_fini=-1e9,entree=0;
 function pose(seg,x){seg.classList.toggle('droite',x==='salle');seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='lieu:'+x))}
-function entre(x){passe(x);chosen=null;openDay=x==='salle'?suivante():today();porte=false;S.view='home';keep();draw();window.scrollTo(0,0)}
-function choisit(seg,x){if(entree)return;pose(seg,x);entree=setTimeout(()=>{entree=0;entre(x)},300)}
+// Depuis l'ouverture on arrive sur la séance ; depuis Semaine on y reste, la pastille sous le doigt.
+function entre(x){
+  const ouvre=porte;passe(x);chosen=null;openDay=x==='salle'?suivante():today();porte=false;if(ouvre)S.view='home';keep();draw();
+  window.scrollTo(0,ouvre?0:document.documentElement.scrollHeight);
+}
+function choisit(seg,x){if(entree||(!porte&&x===LIEU))return;pose(seg,x);entree=setTimeout(()=>{entree=0;entre(x)},300)}
 let vue='';
 function draw(){
   clearInterval(tick);applique();
@@ -887,7 +892,7 @@ $.addEventListener('click',ev=>{
   if(a==='lache'&&tenue&&S.view==='set'){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
   if(a!=='chrono')tenue=null;
   if(actionModif(a,x)){keep();return draw()}
-  if(a==='lieu'){if(porte){if(Date.now()-glisse_fini>400)choisit(b.parentNode,x);return}passe(x);chosen=null;openDay=x==='salle'?suivante():today();keep();draw();return window.scrollTo(0,0)}
+  if(a==='lieu'){if(performance.now()-glisse_fini>400)choisit(b.parentNode,x);return}
   if(a==='fiche'){fiche=x;ou=scrollY;tenue=null;draw();return window.scrollTo(0,0)}
   if(a==='ferme'){fiche=null;draw();return window.scrollTo(0,ou)}
   if(a==='save')return save();
@@ -936,7 +941,7 @@ $.addEventListener('pointermove',ev=>{
 });
 const lache=ev=>{
   if(!glisse)return;const {seg,parti,avant,vers}=glisse;glisse=null;if(!parti)return;
-  glisse_fini=Date.now();seg.classList.remove('tient');seg.querySelector('i').style.transform='';
+  glisse_fini=performance.now();seg.classList.remove('tient');seg.querySelector('i').style.transform='';
   // revenu à sa place, ou geste coupé par le téléphone : on ne fait rien
   if(ev.type==='pointerup'&&vers!==avant)choisit(seg,vers);else pose(seg,avant);
 };

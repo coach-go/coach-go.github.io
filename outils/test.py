@@ -214,7 +214,12 @@ with sync_playwright() as p:
         verifie(g.evaluate("lit()") == avant, f'{h} : la copie remet aussi les kilos')
         g.evaluate("S={view:'week',run:null};draw()"); photo('61-salle-semaine'); a('biblio'); photo('62-salle-bibliotheque'); a('muscle:Bras'); photo('63-bras'); a('sous:Triceps'); photo('64-triceps'); a('muscle:Bras'); a('bib'); a('muscle:Cardio'); photo('65-cardio')
         g.evaluate("S={view:'week',run:null};openDay='Haut A';draw()"); a('mjour:Haut A'); photo('66-salle-modifier'); a('mexo:0'); photo('67-salle-regler'); a('mremp'); photo('68-salle-remplacer')
-        g.evaluate("S={view:'week',run:null};draw()"); a('lieu:maison'); verifie(g.evaluate("LIEU==='maison'&&Object.keys(PROGRAM)[0]==='Lundi'"), f'{h} : retour côté maison')
+        g.evaluate("S={view:'week',run:null};draw();scrollTo(0,9999)"); g.wait_for_timeout(500); photo('69-semaine-pastille')
+        b = g.locator('.cote .seg').bounding_box(); y = b['y'] + b['height'] / 2
+        g.mouse.move(b['x'] + b['width'] * .75, y); g.mouse.down(); g.mouse.move(b['x'] + b['width'] * .2, y, steps=6); g.mouse.up(); g.wait_for_timeout(800)
+        verifie(g.evaluate("LIEU==='maison'&&S.view==='week'"), f'{h} : dans Semaine, glisser change de côté et on y reste'); photo('70-semaine-pastille-maison')
+        a('lieu:salle'); verifie(g.evaluate("LIEU==='salle'&&S.view==='week'"), f'{h} : et un toucher aussi')
+        a('lieu:maison'); verifie(g.evaluate("LIEU==='maison'&&Object.keys(PROGRAM)[0]==='Lundi'"), f'{h} : retour côté maison')
         g.evaluate("S={view:'home',run:null};start('Jambes A');sortie()"); g.reload(); g.wait_for_timeout(2300)
         verifie(g.locator('.porte').count() == 0 and g.evaluate("LIEU==='salle'&&!!S.run"), f'{h} : séance en cours, pas de question, on revient du bon côté')
         g.evaluate("r=>{S={view:'home',run:null};keep();localStorage.removeItem('coach-programme');P=vide();passe('maison');localStorage.setItem('coach-journal',r);history=lit();chosen=null;draw()}", maison)
