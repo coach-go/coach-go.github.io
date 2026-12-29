@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="14">
+<meta name="version" content="15">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -53,6 +53,11 @@ main{position:relative;max-width:460px;margin:0 auto}
 .M{flex:1 1 0;display:grid;grid-template-columns:1fr 36px;gap:14px;align-items:stretch;min-height:64px;padding:10px 20px}.M svg{width:100%;height:100%;min-height:0;display:block}.M path{fill:currentColor}.M span{align-self:end;text-align:right;font-size:16px}
 .M{position:relative}.M svg{position:absolute;left:20px;top:10px;width:calc(100% - 90px);height:calc(100% - 20px)}.M span{grid-column:2;align-self:end}
 .l>.n_{flex:1;min-height:50px;text-align:left}.l>.c_{font:400 25px/1 Anton,Impact,sans-serif;min-height:50px;padding-left:10px}
+/* « Pressé ? » : le temps qu’on a, en énorme, réglé au doigt */
+.vite{min-height:44px;margin:-6px 0 -8px;flex:none;font-size:16.5px;text-align:center}
+.tps{flex:1 1 0;display:flex;flex-direction:column;gap:12px;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize}
+.cr{display:flex;align-items:flex-end;justify-content:space-between;height:60px;flex:none}.cr i{width:3px;height:18px;background:var(--e);opacity:.45}.cr i.m{height:34px}.cr i.on{height:56px;opacity:1;width:5px}
+.l.non{opacity:.45}.l.non span{text-decoration:line-through}
 /* pendant l'ouverture : rien de rouge derrière le GO, sinon l'iPhone en fait un dégradé en haut de l'écran */
 html.ouvre,html.ouvre body{background:var(--w)}html.cache .nav{visibility:hidden}html.i15 #lo svg{top:77px;height:723px}
 /* Maison ou Salle : la seule autre forme arrondie, comme sur iPhone */
@@ -140,11 +145,53 @@ function poids(e,l,g,i){
 }
 const cur=()=>{const r=S.run;return r.items[r.i]};
 const neufItem=(day,e)=>{const x=goals(day,e);return {...e,goal:x.g,prev:x.l,harder:x.harder,kg:x.kg,monte:x.monte,allege:x.allege,neuf:x.neuf,done:[],kgs:[],val:x.g[0],note:''}};
-function start(day){
+function start(day,n,series){
   porte=false;passe(enSalle(day)?'salle':'maison');
   S.run={day,name:PROGRAM[day].name,lieu:LIEU,date:dateFR(),i:0,feel:null,sleep:null,pain:'Non',rest:0,hurt:false,
-    items:PROGRAM[day].ex.map(e=>neufItem(day,e))};
+    items:PROGRAM[day].ex.slice(0,n).map(e=>{const x=neufItem(day,e),s=Math.min(e.s,series||4);return {...x,s,goal:x.goal.slice(0,s)}})};
   S.run.pas=0;S.view='chaud';keep();draw();veille();
+}
+/* ---------- « Pressé ? » : la même séance, en plus court ---------- */
+// Durée estimée en secondes : l’effort (les deux côtés s’il y en a deux) plus le repos.
+function duree(e,series){
+  const i=info(e),cotes=/jambe|côté|bras/.test(e.r)?2:1;
+  const effort=i.min?i.low*60:i.sec?(i.low+(i.high||i.low))/2*cotes+10:cotes>1?60:40;
+  return Math.min(e.s,series||4)*(effort+e.rest);
+}
+// Échauffement et étirements compris : on ne les enlève jamais.
+const autour=day=>(enSalle(day)?8:4)*60+8*60;
+const minutes=day=>Math.max(5,Math.round((autour(day)+PROGRAM[day].ex.reduce((a,e)=>a+duree(e),0))/300)*5);
+const choixTemps=day=>[20,25,30,35,40,45,50,55,60,65,70,75,80,85].filter(t=>t>=(enSalle(day)?30:20)&&t<minutes(day)-3).concat(0); // 0 = tout. En salle, 30 au moins : l’échauffement est plus long.
+// On garde les premiers exercices (les plus importants), à 3 séries ; à 2 si on en aurait moins de deux.
+function courte(day,t){
+  const l=PROGRAM[day].ex;
+  if(!t)return {n:l.length,series:4};
+  const prends_=series=>{let libre=t*60*1.05-autour(day),n=0;while(n<l.length&&duree(l[n],series)<=libre)libre-=duree(l[n++],series);return {n:Math.max(1,n),series}};
+  const trois=prends_(3);
+  return trois.n>=2?trois:prends_(2);
+}
+let temps=30,jourT='Lundi';
+const crans=()=>choixTemps(jourT).map((t,i)=>`<i class="${t===temps?'on':i%2?'':'m'}"></i>`).join('');
+const dessous=()=>temps?['minutes','glisse pour changer']:['ta séance complète',`environ ${minutes(jourT)} min`];
+function tempsView(){
+  const l=choixTemps(jourT);
+  return V(genre(PROGRAM[jourT].name),H1('Tu as combien de temps ?')+R(`${jourT}, ${esc(mot(PROGRAM[jourT].name).toLowerCase())}`,K('<u>Retour</u>','home'))
+    +`<div style="font-size:24px;letter-spacing:-.03em">Tu as combien de temps ?</div><div class="tps" role="slider" tabindex="0" aria-label="Temps en minutes" aria-valuetext="${temps?temps+' minutes':'Tout'}">${G(temps||'TOUT')}${R(...dessous(),'dt')}<div class="cr">${crans()}</div>${R(l.length>1?l[0]:'','Tout')}</div>`
+    +B('Voir ma séance','voir'));
+}
+// Pendant qu’on glisse, on ne redessine que ce qui change.
+function regle(t){
+  if(t===temps)return;temps=t;const z=$.querySelector('.tps');if(!z)return;
+  z.querySelector('.g').innerHTML=geant(temps||'TOUT');z.querySelector('.dt').innerHTML=dessous().map(x=>`<span>${x}</span>`).join('');
+  z.querySelector('.cr').innerHTML=crans();z.setAttribute('aria-valuetext',temps?temps+' minutes':'Tout');
+}
+function courtView(){
+  const day=jourT,l=PROGRAM[day].ex,c=courte(day,temps),salle=enSalle(day);
+  const li=(n,v,non)=>`<div class="l${non?' non':''}"><span>${n}</span><b>${v}</b></div>`;
+  return V(genre(PROGRAM[day].name),H1(temps?`Séance courte, ${temps} minutes`:'Séance complète')+R(`${day}, ${temps?'séance courte':'tout'}`,K('<u>Retour</u>','temps'))
+    +G(temps||'TOUT','flex:0 0 150px;min-height:0')+R(temps?'minutes environ':`environ ${minutes(day)} minutes`,pl(c.n,'exercice'))
+    +`<div class="li">${li('Échauffement',`${salle?8:4}<s> min</s>`)}${l.map((e,i)=>i<c.n?li(esc(e.n),`${Math.min(e.s,c.series)}<s>×</s>${volume(e.r)}`):li(esc(e.n),'<s>pas aujourd’hui</s>',1)).join('')}${li('Étirements','8<s> min</s>')}</div><div style="flex:1"></div>`
+    +B('On y va','courte'));
 }
 // La prochaine séance de salle : celle qui suit la dernière faite.
 function suivante(){
@@ -808,7 +855,7 @@ function home(){
     +G(mot(p.name),liste?'flex:0 0 150px;min-height:0':'')
     +(liste?`<div class="li">${det('a','Échauffement',LIEU==='salle'?CHAUDS:CHAUD)}${p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')}${det('b','Étirements après',FROID)}<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+day)}</div></div>`:'')
     +tuiles+chiffres
-    +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')),'n')+nav('home');
+    +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')+`<button class="vite" data-act="presse:${day}"><u>Pressé ?</u></button>`),'n')+nav('home');
 }
 let openDay=today(),picked=null,month=0;
 function weekView(){
@@ -989,8 +1036,8 @@ let vue='';
 function draw(){
   clearInterval(tick);applique();
   const v=S.run||S.view==='saved'?S.view:'home';
-  const tabs={week:weekView,stats:statsView,cal:calView,prot:protView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
-  const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:ECRANS.includes(S.view)?ed.jour+ed.muscle+ed.sous:'');
+  const tabs={temps:tempsView,court:courtView,week:weekView,stats:statsView,cal:calView,prot:protView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
+  const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:S.view==='temps'||S.view==='court'?jourT:ECRANS.includes(S.view)?ed.jour+ed.muscle+ed.sous:'');
   if(S.view!=='prot')niveau=0;
   if(!(S.view==='set'||guide())||!S.run||S.run.hurt)tenue=null;
   if(porte){$.innerHTML=porteView();$.className='';vue='';return}
@@ -1030,6 +1077,9 @@ $.addEventListener('click',ev=>{
   if(a==='save')return save();
   if(a==='sors')return sors();if(a==='tab'||a==='home')copie='';
   if(a==='start'){start(x);return window.scrollTo(0,0)}
+  if(a==='presse'){jourT=x;const l=choixTemps(x);temps=l.includes(30)?30:l[0];S.view='temps';window.scrollTo(0,0);return draw()}
+  if(a==='temps'||a==='voir'){S.view=a==='voir'?'court':'temps';window.scrollTo(0,0);return draw()}
+  if(a==='courte'){const c=courte(jourT,temps);document.querySelector('.maj')?.remove();start(jourT,c.n,c.series);return window.scrollTo(0,0)}
   if(a==='pick'){chosen=x;chauffe=null}
   else if(a==='liste')liste=!liste;
   else if(a==='ech')chauffe=chauffe===x?null:x;
@@ -1078,9 +1128,25 @@ const lache=ev=>{
   if(ev.type==='pointerup'&&vers!==avant)choisit(seg,vers);else pose(seg,avant);
 };
 $.addEventListener('pointerup',lache);$.addEventListener('pointercancel',lache);
+// Le temps se règle en glissant le doigt n’importe où sur le grand chiffre ou la règle.
+let tire_=null;
+$.addEventListener('pointerdown',ev=>{const z=ev.target.closest('.tps');if(z){const l=choixTemps(jourT);tire_={z,l,x0:ev.clientX,i:l.indexOf(temps),pas:Math.min(70,z.clientWidth/l.length),bouge:false};z.setPointerCapture(ev.pointerId)}});
+$.addEventListener('pointermove',ev=>{
+  if(!tire_)return;const dx=ev.clientX-tire_.x0;if(Math.abs(dx)>6)tire_.bouge=true;
+  if(tire_.bouge)regle(tire_.l[Math.max(0,Math.min(tire_.l.length-1,tire_.i+Math.round(dx/tire_.pas)))]);
+});
+$.addEventListener('pointerup',ev=>{
+  if(!tire_)return;const {z,l,bouge}=tire_;tire_=null;if(bouge)return;
+  // un simple toucher sur la règle va droit à ce temps
+  const c=z.querySelector('.cr').getBoundingClientRect();
+  if(ev.clientY>=c.top-12&&ev.clientY<=c.bottom+12)regle(l[Math.max(0,Math.min(l.length-1,Math.floor((ev.clientX-c.left)/c.width*l.length)))]);
+});
+$.addEventListener('pointercancel',()=>{tire_=null});
+$.addEventListener('keydown',ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(d&&ev.target.closest('.tps')){const l=choixTemps(jourT);regle(l[Math.max(0,Math.min(l.length-1,l.indexOf(temps)+d))]);ev.preventDefault()}});
 $.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
 if(['set','rest','end','chaud','froid','plan'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
 if(ECRANS.includes(S.view))S.view='week';
+if(S.view==='temps'||S.view==='court')S.view='home';
 applique();draw();load();loadProt();
 /* l'écran d'ouverture : GO se remplit, puis le rideau monte. Un doigt dessus et il s'en va tout de suite. */
 {const lo=document.getElementById('lo'),m=document.querySelector('meta[name=theme-color]'),c=m.content;m.content='#310617';let f=0;
@@ -1090,7 +1156,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 /* bouton vert « Nouveautés prêtes » : on compare la version ouverte à celle en ligne, à l'ouverture puis à chaque retour dans l'appli */
 {const ici=document.querySelector('meta[name=version]').content;let vu='',der=0;
- const occupe=()=>S.run&&!['home','week','stats','cal','prot',...ECRANS].includes(S.view);
+ const occupe=()=>S.run&&!['home','week','stats','cal','prot','temps','court',...ECRANS].includes(S.view);
  const regarde=async()=>{
   if(document.hidden||occupe()||document.querySelector('.maj')||Date.now()-der<60000)return;der=Date.now();
   try{const r=await fetch('./',{cache:'no-store'});if(!r.ok)return;

@@ -115,6 +115,23 @@ with sync_playwright() as p:
         verifie('Nageur au sol' in g.evaluate(noms, 'Lundi'), f'{h} : la copie remet le programme')
         verifie(g.evaluate("Object.values(BIB).every(e=>FICHES[e.n]&&FICHES[e.n].length===4&&geant(mot(e.n.replace(/[-’].*/,''))))"), f'{h} : toute la bibliothèque est expliquée')
         g.evaluate("localStorage.removeItem('coach-programme');P=vide();S={view:'home',run:null};keep();draw()"); g.clock.set_fixed_time('2026-12-27T17:00:00'); g.evaluate("r=>{ecrit(r);draw()}", j4)
+        # « Pressé ? » : le temps se glisse, la séance raccourcit, rien ne change au programme
+        g.evaluate("S={view:'home',run:null};fiche=null;chosen='Mardi';liste=false;draw()"); g.wait_for_timeout(450); photo('22-presse-accueil')
+        complet = g.evaluate("PROGRAM.Mardi.ex.length"); a('presse:Mardi'); photo('23-temps')
+        verifie(g.evaluate("S.view==='temps'&&temps===30"), f'{h} : Pressé ouvre sur 30 minutes')
+        def glisse(dx):
+            b = g.locator('.tps .g').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+            g.mouse.move(x, y); g.mouse.down(); g.mouse.move(x + dx, y, steps=8); g.mouse.up(); g.wait_for_timeout(200)
+        glisse(-500); verifie(g.evaluate("temps===20"), f'{h} : glisser à gauche, 20')
+        glisse(500); photo('23b-temps-tout'); verifie(g.evaluate("temps===0&&S.view==='temps'"), f'{h} : glisser à droite, Tout')
+        b = g.locator('.cr').bounding_box(); g.mouse.click(b['x'] + 2, b['y'] + b['height'] - 5); g.wait_for_timeout(200)
+        verifie(g.evaluate("temps===20"), f'{h} : toucher la règle')
+        a('voir'); photo('24-courte-20'); n20 = g.evaluate("courte('Mardi',20).n"); a('temps'); verifie(g.evaluate("S.view==='temps'&&temps===20"), f'{h} : retour au choix du temps')
+        g.evaluate("regle(30)"); a('voir'); photo('24b-courte-30'); n30 = g.evaluate("courte('Mardi',30).n")
+        verifie(2 <= n20 <= n30 < complet, f'{h} : 20 min ({n20}) et 30 min ({n30}) sur {complet} exercices')
+        a('courte'); verifie(g.evaluate("([n,c])=>S.view==='chaud'&&S.run.items.length===n&&S.run.items.every(e=>e.s<=3&&e.goal.length===e.s)&&PROGRAM.Mardi.ex.length===c", [n30, complet]), f'{h} : la séance courte démarre, programme intact')
+        verifie(g.evaluate("JSON.parse(localStorage.getItem('coach-v1')).run.items.length") == n30, f'{h} : la séance courte survit à un rechargement')
+        g.evaluate("S={view:'home',run:null};chosen=null;keep();draw()")
         # chaque bouton retour ramène bien à l'écran d'avant
         def retour(prepare, clic, attendu, quoi):
             g.evaluate("S={view:'week',run:null};fiche=null;ed={jour:'Lundi',i:0,muscle:'Dos',choix:null};" + prepare + ";draw()"); g.wait_for_timeout(450)

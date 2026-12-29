@@ -18,6 +18,7 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 - Bibliothèque : `NEUFS` et `MAISON_PLUS` (maison), `SALLE_EXOS` (salle), `DEJA` (muscle de ceux du programme de départ), `BIB` et `CAT` en sont tirés. Ne jamais renommer un exercice sans convertir le journal.
 - Changer une séance : écrans `modif`, `exo`, `bib`, `muscle`, `conf`. `PROGRAM` = `ORIG` + les changements de `P`, remis à jour par `applique()`. Un changement arrive le lundi suivant ; un lundi avant la séance, tout de suite ; « Ça fait mal », tout de suite.
 - `PLUS` : la variante juste au-dessus de chaque exercice. `plusDur()` la propose (fin de séance, Progrès) quand toutes les séries sont au max ; `battu()` compare la séance à la précédente (rien si douleur).
+- « Pressé ? » (accueil, écrans `temps` et `court`) : la séance du jour en plus court. `courte()` garde les premiers exercices à 3 séries (2 s’il n’en reste pas deux), l’échauffement et les étirements restent. Les durées (`duree()`, `minutes()`) sont des estimations. Le programme ne change pas.
 - `goals()` : objectif = la dernière fois, plus une répétition sur la série la plus faible (5 s pour le gainage). C'est le cœur de l'appli.
 - `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
