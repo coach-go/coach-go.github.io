@@ -1,6 +1,6 @@
 # Coach : tout ce qu'il faut savoir avant de toucher à l'appli
 
-Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 × 852, installée depuis Safari sur l'écran d'accueil). En ligne : https://coach-go.github.io. Ce dépôt est public : n'y mettre ni prénom, ni e-mail, ni séances, ni mot de passe, ni dans les fichiers, ni dans les messages de commit.
+Appli de séances (à la maison au poids du corps, et en salle), pour une seule personne, sur iPhone (393 × 852, installée depuis Safari sur l'écran d'accueil). En ligne : https://coach-go.github.io. Ce dépôt est public : n'y mettre ni prénom, ni e-mail, ni séances, ni mot de passe, ni dans les fichiers, ni dans les messages de commit.
 
 ## Fichiers
 - `index.html` : toute l'appli (styles, lettres géantes, polices et code dans un seul fichier). C'est la source, on la modifie directement. Les lignes `@font-face` et `const GL=` (dessin des lettres) sont énormes : ne pas les afficher en entier. Chercher avec `grep -n … | cut -c1-200`.
@@ -14,12 +14,19 @@ Appli de séances au poids du corps, pour une seule personne, sur iPhone (393 ×
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
 - `FICHES` : « Comment faire » (3 étapes et l’erreur à éviter) pour chaque exercice et mouvement. Un nouvel exercice doit avoir sa fiche.
-- Bibliothèque : `NEUFS` (exercices en plus, avec leur fiche), `DEJA` (muscle de ceux du programme de départ), `BIB` et `CAT` en sont tirés. Ne jamais renommer un exercice sans convertir le journal.
+- Bibliothèque : `NEUFS` et `MAISON_PLUS` (maison), `SALLE_EXOS` (salle), `DEJA` (muscle de ceux du programme de départ), `BIB` et `CAT` en sont tirés. Ne jamais renommer un exercice sans convertir le journal.
 - Changer une séance : écrans `modif`, `exo`, `bib`, `muscle`, `conf`. `PROGRAM` = `ORIG` + les changements de `P`, remis à jour par `applique()`. Un changement arrive le lundi suivant ; un lundi avant la séance, tout de suite ; « Ça fait mal », tout de suite.
 - `PLUS` : la variante juste au-dessus de chaque exercice. `plusDur()` la propose (fin de séance, Progrès) quand toutes les séries sont au max ; `battu()` compare la séance à la précédente (rien si douleur).
 - `goals()` : objectif = la dernière fois, plus une répétition sur la série la plus faible (5 s pour le gainage). C'est le cœur de l'appli.
 - `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
+
+## Maison et salle
+- Après le GO, l'écran `porteView` (pilule Maison / Salle), sauf si une séance est en cours. On change aussi depuis Semaine (« Changer de côté »). Choix gardé dans `coach-lieu`.
+- `MAISON` : les 6 séances par jour. `SALLE` : 4 séances (`Haut A`, `Jambes A`, `Haut B`, `Jambes B`) faites dans l'ordre (`suivante()`). `PROGRAM` = celles du côté choisi ; `ORIG` = toutes.
+- En salle, journal : « Salle Haut A » comme nom de séance, et une 12e colonne avec les kilos par série (`40/40/42.5`). `poids()` : répétitions d'abord, puis un cran de kilos ; machine qui aide : moins d'aide.
+- `SALLE_EXOS` : les exercices de salle avec leur fiche. `SOUS` : les parties de chaque muscle (chacune doit avoir au moins un exercice de chaque côté, sauf Cardio). Pas de développé couché ni aucun développé pour les pecs (choix de la personne).
+- « Machine prise ? » (`planView`, `prends()`) : remplace pour aujourd'hui, ou pour de bon (règle du lundi).
 
 ## Données : ne jamais les perdre
 Tout est sur le téléphone, dans localStorage :
@@ -29,7 +36,7 @@ Tout est sur le téléphone, dans localStorage :
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 
 ## Style
-Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits (seule exception : le bouton vert « Nouveautés prêtes », arrondi en pilule), aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
+Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits (seules exceptions : le bouton vert « Nouveautés prêtes » et la pilule Maison / Salle, arrondis), aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
 - Push `#9e1649`, Jambes `#6b0e31`, Pull `#4e0a24`, Repos et ouverture `#310617`, textes et boutons crème `#f6f3ea`.
 - Deux écrans s'inversent exprès, fond crème et chiffres pourpres : le chrono de repos au fil du temps, et STOP (« J'ai mal »).
 - Gros boutons (76 px de haut), lisibles au sol pendant l'effort. Textes courts, au tutoiement, sans jargon.
