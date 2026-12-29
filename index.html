@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="13">
+<meta name="version" content="14">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -33,7 +33,7 @@ main{position:relative;max-width:460px;margin:0 auto}
 .bs{display:flex;gap:6px}.bs .B{flex:1}.bs .c{flex:0 0 80px;font-size:40px}
 .Ts{display:flex;gap:6px}.T{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 0 0 3px currentColor;transition:transform .1s}.T.on{background:var(--e);color:var(--k);box-shadow:none}
 .Ts.s .T{font-size:15px;white-space:nowrap;padding:0 2px}.Ts.s{gap:5px}.Ts.w{flex-wrap:wrap}.Ts.w .T{flex:1 0 auto;padding:0 14px}
-.ls{display:flex;justify-content:space-between;gap:8px}.imp{min-height:44px;font-size:16.5px;display:flex;align-items:center;cursor:pointer}.ls button{min-height:44px;font-size:16.5px}
+.ls{display:flex;justify-content:space-between;gap:8px}.imp{min-height:44px;font-size:16.5px;display:flex;align-items:center;cursor:pointer}.ls button{min-height:44px;font-size:16.5px}a.B{text-decoration:none}a.lv{min-height:44px;display:flex;align-items:center;font-size:16.5px;color:inherit;text-decoration:none}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--k);color:var(--e);padding:6px 20px calc(var(--b) + 10px)}.nav div{max-width:420px;margin:0 auto;display:flex;justify-content:space-between}.nav button{min-height:46px;font-size:16.5px;opacity:.72}.nav [aria-current]{opacity:1}.nav [aria-current] span{box-shadow:0 5px 0 -1px var(--k),0 8px 0 -1px var(--e)}
 .l{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;border-top:3px solid currentColor;text-align:left}.l b{font:400 25px/1 Anton,Impact,sans-serif;white-space:nowrap}.li{overflow:hidden;flex:none}.l.pas{justify-content:flex-start;align-items:baseline;padding:9px 0 11px}.l.pas b{min-width:18px}.tx{font-size:16px;line-height:1.4;padding:0 0 12px}
 .ba{display:flex;gap:5px;align-items:flex-end;flex:1 1 0;min-height:170px}.ba i{flex:1;max-width:76px;background:var(--e);color:var(--k);font-style:normal;font-size:15px;text-align:center;padding-top:9px;overflow:hidden}.ba i.o{background:none;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
@@ -210,6 +210,7 @@ const R=(a,b='',c='')=>`<div class="r ${c}"><span>${a}</span><span>${b}</span></
 const B=(l,act,c='',x='')=>`<button class="B ${c}" data-act="${act}" ${x}>${l}</button>`;
 const K=(l,act,x='')=>`<button data-act="${act}" ${x}>${l}</button>`;
 const V=(k,html,c='')=>{teinte(k);return `<div class="v ${c}">${html}</div>`};
+const LIEN=(w,c)=>`<a class="${c||'lv'}" href="${w.url}" target="_blank" rel="noopener">${c?'Voir la vidéo':'<u>Voir la vidéo</u>'}</a>`;
 const H1=t=>`<h1 class="sr">${esc(t)}</h1>`;
 const nav=on=>`<nav class="nav" aria-label="Menu"><div>${[['home','Séance'],['week','Semaine'],['stats','Progrès'],['prot','Protéines']].map(([v,l])=>`<button data-act="tab:${v}" ${on===v?'aria-current="page"':''}><span>${l}</span></button>`).join('')}</div></nav>`;
 const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
@@ -634,10 +635,141 @@ function actionModif(a,x){
 
 let fiche=null,ou=0;
 const comment=n=>`<button data-act="fiche:${esc(n)}" style="font-size:16px;min-height:44px;flex:none"><u>Comment faire</u></button>`;
+// Vidéos : la page MuscleWiki de chaque mouvement (rien n'est copié ici). [page, ce qui diffère dans la vidéo].
+const VIDEO={
+'Pompes classiques':'push-up',
+'Pompes pieds surélevés (chaise)':'decline-push-up',
+'Pompes pike':'bodyweight-pike-press',
+'Pompes pike surélevées':'elevated-pike-press',
+'Dips sur chaise':'bench-dips',
+'Dips sur chaise genoux pliés':['bench-dips','version normale'],
+'Pompes diamant':'diamond-push-ups',
+'Planche':'forearm-plank',
+'Planche latérale':'elbow-side-plank',
+'Pompes tempo (3 s descente)':['push-up','sans la descente lente'],
+'Pompes larges':['push-up','mains moins écartées'],
+'Pompes avec pause en bas':['push-up','sans la pause'],
+'Pompes explosives':'bodyweight-explosive-push-up',
+'Pompes contre un mur':'bodyweight-wall-pushup',
+'Pompes inclinées (mains sur table)':'incline-push-up',
+'Pompes sur les genoux':'bodyweight-knee-push-ups',
+'Pompes pieds sur une marche':['decline-push-up','pieds plus hauts'],
+'Planche touche-épaules':'bodyweight-shoulder-taps',
+'Squats':'bodyweight-squat',
+'Squats sur chaise':'bodyweight-box-squat',
+'Squats avec pause':['bodyweight-squat','sans la pause'],
+'Squat tempo (4 s descente)':['bodyweight-squat','sans la descente lente'],
+'Squats sautés':'jump-squats',
+'Squat sumo':['dumbbell-sumo-squat','avec un haltère'],
+'Squats bulgares (pied sur chaise)':'bulgarian-split-squat',
+'Fentes marchées':'lunge-walking',
+'Fentes arrière':'bodyweight-reverse-lunge',
+'Fentes latérales':'side-lunges',
+'Pont fessier':'glute-bridge',
+'Pont fessier une jambe':'single-leg-glute-bridge',
+'Soulevé de terre roumain 1 jambe':'single-legged-romanian-deadlifts',
+'Good morning sans charge':'good-mornings',
+'Leg curl glissé (serviette)':['hamstring-curl-supine-bilateral-slider','avec des patins'],
+'Leg curl debout':'hamstring-curl-standing-bodyweight-single-leg',
+'Mollets sur marche':['calf-raises','au sol'],
+'Mollets unijambistes':['dumbbell-single-leg-calf-raise','avec un haltère'],
+'Mollets assis (sac sur les genoux)':['dumbbell-seated-calf-raise','avec des haltères'],
+'Chaise murale':'wall-sit',
+'Superman':'supermans',
+'Rowing inversé sous table solide':['inverted-row','à la barre'],
+'Rowing inversé pieds surélevés':['inverted-row','à la barre, pieds au sol'],
+'Rowing sac à dos chargé (livres)':['dumbbell-row-bilateral','avec des haltères'],
+'Rowing sac à dos à deux mains':['dumbbell-row-bilateral','avec des haltères'],
+'Tirage serviette au sol':['bodyweight-superman-pull','sans serviette'],
+'Dead bug':'dead-bug',
+'Hollow body':'hollow-hold',
+'Relevés de jambes':'laying-leg-raises',
+'Crunch':'crunches',
+'Bird dog':'bird-dog',
+'Mountain climbers':'mountain-climber',
+'Touches de talons':'alternating-heel-touch',
+'Bicyclette':'bicycle-crunch',
+'Genoux vers la poitrine':'reverse-crunch',
+'Rotations russes':'bodyweight-russian-twist',
+'Élévations latérales (bouteilles)':['dumbbell-lateral-raise','avec des haltères'],
+'Élévations devant (bouteilles)':['dumbbell-front-raise','avec des haltères'],
+'Oiseau penché (bouteilles)':['dumbbell-rear-delt-fly','avec des haltères'],
+'Développé sac à dos au-dessus de la tête':['dumbbell-overhead-press','avec des haltères'],
+'Curl sac à dos':['dumbbell-curl','avec des haltères'],
+'Curl marteau (bouteilles)':['dumbbell-hammer-curl','avec des haltères'],
+'Extension triceps au-dessus de la tête':['dumbbell-overhead-tricep-extension','avec un haltère'],
+'Extension arrière (bouteilles)':['dumbbell-tricep-kickback','avec des haltères'],
+'Curl concentré (bouteille)':['dumbbell-concentration-curl','avec un haltère'],
+'Curl poignets (sac à dos)':['dumbbell-wrist-curl','avec des haltères'],
+'Extension poignets (bouteilles)':['dumbbell-wrist-extension','avec des haltères'],
+'Écartés inclinés aux haltères':'dumbbell-incline-chest-fly',
+'Pec deck':'machine-pec-fly',
+'Écartés poulie moyenne':'cable-pec-fly',
+'Écartés haltères à plat':'dumbbell-chest-fly',
+'Dips assistés':'machine-assisted-parallel-bar-dips',
+'Tirage vertical poitrine':'machine-pulldown',
+'Tirage vertical prise serrée':'narrow-pulldown',
+'Tractions assistées':'machine-assisted-pull-up',
+'Pull-over à la poulie':'cable-bent-over-bar-pullover',
+'Rowing assis à la poulie':'machine-seated-cable-row',
+'Rowing poitrine appuyée':'machine-neutral-row',
+'Rowing haltère sur banc':['dumbbell-row-unilateral','sans banc'],
+'Rowing à la barre en T':'landmine-t-bar-rows',
+'Extensions au banc à lombaires':'machine-45-degree-back-extension',
+'Extension lombaire à la machine':'machine-back-extension',
+'Développé épaules haltères assis':'dumbbell-seated-overhead-press',
+'Développé épaules à la machine':'machine-overhand-overhead-press',
+'Élévations devant aux haltères':'dumbbell-front-raise',
+'Élévations latérales haltères':'dumbbell-lateral-raise',
+'Élévations latérales à la poulie':'cable-low-single-arm-lateral-raise',
+'Élévations latérales à la machine':'machine-standing-lateral-raise',
+'Face pull':'machine-face-pulls',
+'Oiseau à la machine':'machine-reverse-fly',
+'Oiseau penché aux haltères':'dumbbell-rear-delt-fly',
+'Curl haltères':'dumbbell-curl',
+'Curl marteau haltères':'dumbbell-hammer-curl',
+'Curl à la barre EZ':'ez-bar-curl',
+'Curl pupitre':'ez-bar-preacher-curl',
+'Curl à la poulie basse':'cable-bar-curl',
+'Curl incliné aux haltères':'dumbbell-incline-curl',
+'Triceps à la corde':'cable-rope-pushdown',
+'Triceps à la barre en V':'machine-cable-v-bar-push-downs',
+'Triceps au-dessus de la tête':'cable-rope-overhead-tricep-extension',
+'Machine à dips':'machine-dips',
+'Extension triceps à un bras':'cable-single-arm-rope-pushdown',
+'Curl poignets aux haltères':'dumbbell-wrist-curl',
+'Extension poignets aux haltères':'dumbbell-wrist-extension',
+'Curl inversé à la barre EZ':'ez-bar-reverse-curl',
+'Marche du fermier':'dumbbell-farmer-walk',
+'Presse à cuisses':'machine-leg-press',
+'Hack squat':'machine-hack-squat',
+'Leg extension':'machine-leg-extension',
+'Goblet squat':'dumbbell-goblet-squat',
+'Fentes bulgares aux haltères':'dumbbell-bulgarian-split-squat',
+'Soulevé de terre roumain haltères':'dumbbell-romanian-deadlift',
+'Leg curl assis':'machine-seated-leg-curl',
+'Leg curl allongé':'machine-hamstring-curl',
+'Good morning à la barre':'barbell-high-bar-good-morning',
+'Mollets debout à la machine':'machine-standing-calf-raises',
+'Mollets à la presse':'machine-horizontal-leg-press-calf-raise',
+'Mollets assis à la machine':'machine-seated-calf-raises',
+'Adducteurs à la machine':'machine-hip-adduction',
+'Hip thrust à la barre':'barbell-hip-thrust',
+'Hip thrust à la machine':'machine-hip-thrust',
+'Kickback à la poulie':'cable-standing-straight-leg-glute-glute-kickback',
+'Abducteurs à la machine':'machine-hip-abduction',
+'Abduction à la poulie':'cable-standing-hip-abduction',
+'Crunch à la poulie':'cable-rope-kneeling-crunch',
+'Crunch à la machine':'machine-crunch',
+'Relevés de genoux suspendu':'hanging-knee-raises',
+'Rotation à la poulie':'cable-wood-chopper',
+'Flexion latérale haltère':'dumbbell-side-bend',
+'Pallof press':'cable-pallof-press'};
+const video=n=>{const v=VIDEO[n];if(!v)return null;const [p,d]=[].concat(v);return{url:'https://musclewiki.com/fr-fr/exercise/'+p,d}};
 function ficheView(){
-  const f=FICHES[fiche],k=S.run&&['set','chaud'].includes(S.view)?genre(S.run.name):'w';
+  const f=FICHES[fiche],w=video(fiche),choisir=S.view==='sous'&&ed.choix&&!prevu(ed.jour).some(x=>x[0]===fiche),k=S.run&&['set','chaud'].includes(S.view)?genre(S.run.name):'w';
   return V(k,H1(`Comment faire : ${fiche}`)+R(esc(fiche))+G(mot(fiche.replace(/[-’].*/,'')),'flex:0 0 130px;min-height:0')
-    +`<div class="li">${f.slice(0,3).map((t,i)=>`<div class="l pas"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div><div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">À éviter</div>${f[3]}</div><div class="d">Si ça fait mal, arrête.</div><div style="margin-top:auto">${S.view==='sous'&&ed.choix&&!prevu(ed.jour).some(x=>x[0]===fiche)?B('Choisir','mchoix:'+esc(fiche))+'<div class="ls">'+K('<u>Retour</u>','ferme')+'</div>':B('Retour','ferme')}</div>`);
+    +`<div class="li">${f.slice(0,3).map((t,i)=>`<div class="l pas"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div><div><div style="font-size:24px;letter-spacing:-.03em;margin-bottom:4px">À éviter</div>${f[3]}</div><div class="d">Si ça fait mal, arrête.</div><div style="margin-top:auto">${w?`<div class="d" style="margin-bottom:8px">Vidéo sur MuscleWiki${w.d?', '+w.d:''}.</div>`:''}${choisir?B('Choisir','mchoix:'+esc(fiche))+'<div class="ls">'+(w?LIEN(w,''):'')+K('<u>Retour</u>','ferme')+'</div>':w?LIEN(w,'B')+'<div class="ls" style="justify-content:center">'+K('<u>Retour</u>','ferme')+'</div>':B('Retour','ferme')}</div>`);
 }
 // Échauffement et étirements guidés : [nom, nombre, 's' ou 'r', 2 si un côté puis l'autre]
 const PAS={

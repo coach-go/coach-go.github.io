@@ -74,7 +74,7 @@ with sync_playwright() as p:
         g.evaluate("S={view:'home',run:null};keep();draw()")
         verifie(g.evaluate("[...Object.values(PROGRAM).flatMap(p=>p.ex.map(e=>e.n)),...PAS.chaud.map(x=>x[0]),...PAS.froid.map(x=>x[0])].every(n=>FICHES[n]&&FICHES[n].length===4)"), f'{h} : chaque mouvement a sa fiche')
         g.evaluate("start('Lundi')"); g.wait_for_timeout(500); g.locator('[data-act^="fiche:"]').click(); g.wait_for_timeout(500); photo('18-fiche-echauffement'); a('ferme')
-        g.evaluate("sortie()"); g.evaluate("draw()"); g.wait_for_timeout(500); photo('19-serie-lien'); g.locator('[data-act^="fiche:"]').click(); g.wait_for_timeout(500); photo('20-fiche'); a('ferme')
+        g.evaluate("sortie()"); g.evaluate("draw()"); g.wait_for_timeout(500); photo('19-serie-lien'); g.locator('[data-act^="fiche:"]').click(); g.wait_for_timeout(500); photo('20-fiche'); verifie(g.evaluate("(()=>{const l=document.querySelector('a[target=_blank]');return !!l&&l.href.startsWith('https://musclewiki.com/fr-fr/exercise/')&&Object.keys(VIDEO).every(n=>BIB[n])})()"), f'{h} : la fiche a son lien vidéo'); a('ferme')
         verifie(g.evaluate("S.view==='set'&&!fiche"), f'{h} : on revient à la série')
         g.evaluate("S={view:'week',run:null};openDay='Mercredi';draw()"); g.wait_for_timeout(500); photo('21-semaine-liste'); g.locator('[data-act="fiche:Rowing serviette (porte fermée à clé)"]').click(); g.wait_for_timeout(500); photo('22-fiche-longue'); a('ferme')
         g.evaluate("S={view:'home',run:null};keep();draw()")

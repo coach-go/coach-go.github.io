@@ -14,6 +14,7 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
 - `FICHES` : « Comment faire » (3 étapes et l’erreur à éviter) pour chaque exercice et mouvement. Un nouvel exercice doit avoir sa fiche.
+- `VIDEO` : la page MuscleWiki de chaque mouvement (bouton « Voir la vidéo » de « Comment faire »). Seulement un lien, rien n’est copié. N’ajouter une page qu’après avoir regardé qu’elle montre le même mouvement (leurs titres se trompent parfois). Pas de page juste : pas de bouton.
 - Bibliothèque : `NEUFS` et `MAISON_PLUS` (maison), `SALLE_EXOS` (salle), `DEJA` (muscle de ceux du programme de départ), `BIB` et `CAT` en sont tirés. Ne jamais renommer un exercice sans convertir le journal.
 - Changer une séance : écrans `modif`, `exo`, `bib`, `muscle`, `conf`. `PROGRAM` = `ORIG` + les changements de `P`, remis à jour par `applique()`. Un changement arrive le lundi suivant ; un lundi avant la séance, tout de suite ; « Ça fait mal », tout de suite.
 - `PLUS` : la variante juste au-dessus de chaque exercice. `plusDur()` la propose (fin de séance, Progrès) quand toutes les séries sont au max ; `battu()` compare la séance à la précédente (rien si douleur).
