@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="11">
+<meta name="version" content="12">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -56,7 +56,8 @@ main{position:relative;max-width:460px;margin:0 auto}
 /* pendant l'ouverture : rien de rouge derrière le GO, sinon l'iPhone en fait un dégradé en haut de l'écran */
 html.ouvre,html.ouvre body{background:var(--w)}html.cache .nav{visibility:hidden}html.i15 #lo svg{top:77px;height:723px}
 /* Maison ou Salle : la seule autre forme arrondie, comme sur iPhone */
-.porte{justify-content:center;align-items:center}.seg{display:flex;width:100%;max-width:340px;padding:5px;border-radius:999px;background:rgba(246,243,234,.16)}.seg button{flex:1;min-height:66px;border-radius:999px;text-align:center;font-weight:700;font-size:21px}.seg .on{background:var(--c);color:var(--w)}
+.porte{justify-content:center;align-items:center}.seg{position:relative;display:flex;width:100%;max-width:340px;padding:5px;border-radius:999px;background:rgba(246,243,234,.16);touch-action:none}.seg button{position:relative;flex:1;min-height:66px;border-radius:999px;text-align:center;font-weight:700;font-size:21px;touch-action:none;transition:color .2s}.seg .on{color:var(--w)}
+.seg i{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:999px;background:var(--c);transition:transform .28s cubic-bezier(.3,1.25,.5,1),scale .15s}.seg.droite i{transform:translateX(100%)}.seg.tient i{transition:scale .15s;scale:1.05}
 /* le bouton vert : une nouvelle version est prête */
 .maj{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-16px);z-index:8;min-height:50px;padding:0 22px;border:0;background:#35d467;color:#000;font:800 16px/1.1 Instrument,system-ui,sans-serif;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}
 .maj.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
@@ -840,8 +841,13 @@ let porte=!S.run;
 if(S.run)LIEU=S.run.lieu||'maison';
 function porteView(){
   teinte('w');
-  return `<div class="v porte">${H1('Maison ou salle')}<div class="seg">${['maison','salle'].map(x=>`<button class="${x===LIEU?'on':''}" data-act="lieu:${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div>`;
+  return `<div class="v porte">${H1('Maison ou salle')}<div class="seg ${LIEU==='salle'?'droite':''}"><i></i>${['maison','salle'].map(x=>`<button class="${x===LIEU?'on':''}" data-act="lieu:${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div>`;
 }
+// La pastille se touche ou se glisse : elle arrive à sa place, puis on entre.
+let glisse=null,glisse_fini=0,entree=0;
+function pose(seg,x){seg.classList.toggle('droite',x==='salle');seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='lieu:'+x))}
+function entre(x){passe(x);chosen=null;openDay=x==='salle'?suivante():today();porte=false;S.view='home';keep();draw();window.scrollTo(0,0)}
+function choisit(seg,x){if(entree)return;pose(seg,x);entree=setTimeout(()=>{entree=0;entre(x)},300)}
 let vue='';
 function draw(){
   clearInterval(tick);applique();
@@ -881,7 +887,7 @@ $.addEventListener('click',ev=>{
   if(a==='lache'&&tenue&&S.view==='set'){const t=Math.floor((Date.now()-tenue.t0)/1000);if(t>0)cur().val=Math.min(t,tenue.dur)}
   if(a!=='chrono')tenue=null;
   if(actionModif(a,x)){keep();return draw()}
-  if(a==='lieu'){passe(x);chosen=null;openDay=x==='salle'?suivante():today();if(porte){porte=false;S.view='home'}keep();draw();return window.scrollTo(0,0)}
+  if(a==='lieu'){if(porte){if(Date.now()-glisse_fini>400)choisit(b.parentNode,x);return}passe(x);chosen=null;openDay=x==='salle'?suivante():today();keep();draw();return window.scrollTo(0,0)}
   if(a==='fiche'){fiche=x;ou=scrollY;tenue=null;draw();return window.scrollTo(0,0)}
   if(a==='ferme'){fiche=null;draw();return window.scrollTo(0,ou)}
   if(a==='save')return save();
@@ -920,6 +926,21 @@ $.addEventListener('click',ev=>{
   else if(a==='pain')r.pain=x;
   keep();draw();
 });
+$.addEventListener('pointerdown',ev=>{const seg=ev.target.closest('.seg');if(seg&&!entree)glisse={seg,x0:ev.clientX,parti:false,avant:LIEU,vers:LIEU}});
+$.addEventListener('pointermove',ev=>{
+  if(!glisse)return;const {seg}=glisse;
+  if(!glisse.parti){if(Math.abs(ev.clientX-glisse.x0)<6)return;glisse.parti=true;seg.setPointerCapture(ev.pointerId);seg.classList.add('tient')}
+  const r=seg.getBoundingClientRect(),large=(r.width-10)/2,px=Math.max(0,Math.min(large,ev.clientX-r.left-5-large/2));
+  seg.querySelector('i').style.transform=`translateX(${px}px)`;
+  glisse.vers=px>large/2?'salle':'maison';seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='lieu:'+glisse.vers));
+});
+const lache=ev=>{
+  if(!glisse)return;const {seg,parti,avant,vers}=glisse;glisse=null;if(!parti)return;
+  glisse_fini=Date.now();seg.classList.remove('tient');seg.querySelector('i').style.transform='';
+  // revenu à sa place, ou geste coupé par le téléphone : on ne fait rien
+  if(ev.type==='pointerup'&&vers!==avant)choisit(seg,vers);else pose(seg,avant);
+};
+$.addEventListener('pointerup',lache);$.addEventListener('pointercancel',lache);
 $.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
 if(['set','rest','end','chaud','froid','plan'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
 if(ECRANS.includes(S.view))S.view='week';

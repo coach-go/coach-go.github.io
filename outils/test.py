@@ -26,7 +26,16 @@ with sync_playwright() as p:
         g.on('pageerror', lambda e: err.append(str(e)))
         g.goto(URL); g.wait_for_timeout(2300)
         verifie(g.locator('.porte .seg button').count() == 2 and g.locator('.nav').count() == 0, f'{h} : après le GO, seulement Maison ou Salle')
-        g.screenshot(path=str(SORTIE / f'{h}-0-porte.png')); entre(g)
+        g.screenshot(path=str(SORTIE / f'{h}-0-porte.png'))
+        def tire(de, a_, photo_=None):
+            b = g.locator('.seg').bounding_box(); y = b['y'] + b['height'] / 2
+            g.mouse.move(b['x'] + b['width'] * de, y); g.mouse.down(); g.mouse.move(b['x'] + b['width'] * a_, y, steps=6)
+            if photo_: g.screenshot(path=str(SORTIE / f'{h}-{photo_}.png'))
+        tire(.25, .75); tire_retour = g.mouse.move(g.locator('.seg').bounding_box()['x'] + 20, g.locator('.seg').bounding_box()['y'] + 30, steps=4); g.mouse.up(); g.wait_for_timeout(700)
+        verifie(g.locator('.porte').count() == 1 and g.evaluate("LIEU==='maison'"), f'{h} : revenir à sa place n’ouvre rien')
+        tire(.25, .6, '0b-porte-glisse'); g.mouse.up(); g.wait_for_timeout(800)
+        verifie(g.locator('.porte').count() == 0 and g.evaluate("LIEU==='salle'"), f'{h} : glisser jusqu’à Salle ouvre la salle')
+        g.evaluate("porte=true;passe('maison');draw()"); g.wait_for_timeout(300); entre(g)
         def a(x): g.click(f'[data-act="{x}"]'); g.wait_for_timeout(480)
         def photo(n):
             g.screenshot(path=str(SORTIE / f'{h}-{n}.png'))

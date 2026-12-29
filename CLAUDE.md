@@ -22,7 +22,7 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
 
 ## Maison et salle
-- Après le GO, l'écran `porteView` (pilule Maison / Salle), sauf si une séance est en cours. On change aussi depuis Semaine (« Changer de côté »). Choix gardé dans `coach-lieu`.
+- Après le GO, l'écran `porteView` (pilule Maison / Salle, on la touche ou on la glisse), sauf si une séance est en cours. On change aussi depuis Semaine (« Changer de côté »). Choix gardé dans `coach-lieu`.
 - `MAISON` : les 6 séances par jour. `SALLE` : 4 séances (`Haut A`, `Jambes A`, `Haut B`, `Jambes B`) faites dans l'ordre (`suivante()`). `PROGRAM` = celles du côté choisi ; `ORIG` = toutes.
 - En salle, journal : « Salle Haut A » comme nom de séance, et une 12e colonne avec les kilos par série (`40/40/42.5`). `poids()` : répétitions d'abord, puis un cran de kilos ; machine qui aide : moins d'aide.
 - `SALLE_EXOS` : les exercices de salle avec leur fiche. `SOUS` : les parties de chaque muscle (chacune doit avoir au moins un exercice de chaque côté, sauf Cardio). Pas de développé couché ni aucun développé pour les pecs (choix de la personne).
