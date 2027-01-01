@@ -11,6 +11,7 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 ## Le code en bref
 - `S` = état de l'écran et séance en cours. `draw()` redessine tout, chaque écran est une fonction : `home`, `setView` (série), `restView` (repos), `endView` (fin), `savedView`, `weekView`, `statsView`, `calView` (régularité), `santeView` (onglet Santé), `protView` (Manger), `poidsView`, `peserView`, `alimView` (mes aliments).
 - `record()` / `recordView` : l’écran RECORD juste après la série, quand on bat tout ce qui est noté (une fois par exercice et par séance).
+- Santé : `dormirView`, `corpsView` (douleurs des 30 derniers jours). Progrès : `objectifView`, `musclesView`, `moisView`, `bloqueView` (3 séances sans avancer ; « Semaine plus légère » est notée « Semaine légère » et ne compte pas dans les objectifs).
 - Les boutons portent `data-act="action:valeur"`, tout passe par un seul écouteur de clic.
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
@@ -37,6 +38,7 @@ Tout est sur le téléphone, dans localStorage :
 - `coach-programme` : les séances modifiées `{actif, attente, le, min}` (exercices en `[nom, séries, reps]`). Part avec « Garder une copie » (ligne `#programme`).
 - `coach-v1` : la séance en cours. `coach-prot` : les protéines du jour.
 - `coach-poids` : `[["AAAA-MM-JJ", kilos]]`. `coach-aliments` : `[[nom, grammes de protéines]]`. Les deux partent avec « Garder une copie » (lignes `#poids`, `#aliments`).
+- `coach-sommeil` `[["AAAA-MM-JJ", heures]]`, `coach-objectif` `[[exercice, cible, départ, date]]`, `coach-corps` `{zone: date « ça va mieux »}` : copiés aussi. `coach-leger` `{exercice: fin}` : temporaire.
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 
 ## Style

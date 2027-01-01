@@ -154,6 +154,29 @@ with sync_playwright() as p:
         g.evaluate("S={view:'bib',run:null};ed={...ed,choix:null};draw()"); g.wait_for_timeout(450); photo('69-muscles'); a('muscle:Dos'); photo('69b-dos')
         g.evaluate("localStorage.removeItem('coach-poids');localStorage.removeItem('coach-aliments')")
         g.evaluate("S={view:'home',run:null};keep();draw()"); g.evaluate("r=>{ecrit(r);draw()}", j4)
+        # lot 2 : dormir, douleurs, objectif, muscles, mois, bloqué
+        g.evaluate("['coach-sommeil','coach-corps','coach-objectif','coach-leger'].forEach(k=>localStorage.removeItem(k))")
+        L = lambda d, sets, note='', nom='Pompes classiques', h='8': [d, 'Lundi PUSH force', nom, *sets, str(sum(int(x or 0) for x in sets)), '7', h, note]
+        plat = [L('07/12/2026', ['10', '10', '9', '9']), L('14/12/2026', ['10', '10', '9', '9']), L('21/12/2026', ['10', '10', '9', '9'], 'Douleur : Genou'), L('21/12/2026', ['', '', '', ''], 'Arrêté : douleur · Douleur : Genou', 'Squats')]
+        g.evaluate("r=>{ecrit(r);S={view:'sante',run:null};chosen=null;fiche=null;draw()}", plat); g.wait_for_timeout(450); photo('70-sante')
+        a('tab:dormir'); photo('71-dormir-vide'); a('dodo:7.5'); photo('72-dormir'); verifie(g.evaluate("nuits()[ilya(0)]===7.5"), f'{h} : la nuit est notée')
+        a('tab:sante'); a('tab:corps'); photo('73-corps'); verifie('Signalé 1 fois' in g.inner_text('#app'), f'{h} : la douleur est suivie'); a('mieux'); verifie(g.evaluate("!douleurs().zones.length&&!douleurs().stop.length"), f'{h} : ça va mieux'); photo('74-corps-ras')
+        a('tab:sante'); g.evaluate("S={view:'stats',run:null};picked=null;draw()"); g.wait_for_timeout(450); photo('75-progres')
+        a('tab:objectif'); photo('76-choix-objectif'); g.select_option('#on', 'Pompes classiques'); g.fill('#oc', '5'); a('but'); verifie(g.evaluate("!objectif()"), f'{h} : objectif déjà atteint refusé')
+        g.fill('#oc', '20'); a('but'); photo('77-objectif'); verifie(g.evaluate("objectif().cible===20&&objectif().depart===10"), f'{h} : objectif noté')
+        a('tab:stats'); a('tab:muscles'); photo('78-muscles-semaine'); a('tab:stats'); a('tab:mois'); photo('79-mois')
+        while g.locator('[data-act="page"]').count(): a('page')
+        photo('80-mois-fin'); a('tab:stats'); verifie(g.evaluate("S.view==='stats'"), f'{h} : retour du mois')
+        verifie(g.evaluate("bloques().some(x=>x.n==='Pompes classiques')"), f'{h} : trois séances pareilles, bloqué')
+        a('coince:Pompes classiques'); photo('81-bloque'); a('leger:Pompes classiques'); verifie(g.evaluate("!bloques().length"), f'{h} : semaine légère acceptée')
+        g.evaluate("start('Lundi')"); verifie(g.evaluate("S.run.items[0].leger&&S.run.items[0].s===3&&S.run.items[0].goal.join()==='8,8,7'"), f'{h} : la séance est allégée')
+        g.evaluate("S.run.items[0].done=[8,8,7];S.run.feel=7;S.run.sleep=7.5;S.view='end';save()"); verifie(g.evaluate("localStorage.removeItem('coach-leger'),goals('Lundi',PROGRAM.Lundi.ex[0]).g.join()==='10,10,9,9'"), f'{h} : après, l’objectif repart d’avant la semaine légère')
+        g.evaluate("S={view:'home',run:null};draw()"); copie3 = g.evaluate("async()=>{let t;navigator.canShare=()=>false;Object.defineProperty(navigator,'clipboard',{value:{writeText:async x=>{t=x}},configurable:true});await sors();return t}")
+        g.evaluate("['coach-sommeil','coach-corps','coach-objectif'].forEach(k=>localStorage.removeItem(k));S={view:'cal',run:null};draw()"); g.wait_for_timeout(450)
+        g.set_input_files('#imp', {'name': 'j.txt', 'mimeType': 'text/plain', 'buffer': copie3.encode()}); g.wait_for_timeout(500)
+        verifie(g.evaluate("!!objectif()&&liste_de('coach-sommeil').length===1&&!!objet('coach-corps').Genou"), f'{h} : la copie remet sommeil, objectif et douleurs')
+        g.evaluate("['coach-sommeil','coach-corps','coach-objectif','coach-leger'].forEach(k=>localStorage.removeItem(k))")
+        g.evaluate("S={view:'home',run:null};keep();draw()"); g.evaluate("r=>{ecrit(r);draw()}", j4)
         # chaque bouton retour ramène bien à l'écran d'avant
         def retour(prepare, clic, attendu, quoi):
             g.evaluate("S={view:'week',run:null};fiche=null;ed={jour:'Lundi',i:0,muscle:'Dos',choix:null};" + prepare + ";draw()"); g.wait_for_timeout(450)
