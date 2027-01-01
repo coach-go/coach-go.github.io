@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="15">
+<meta name="version" content="16">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -58,6 +58,10 @@ main{position:relative;max-width:460px;margin:0 auto}
 .tps{flex:1 1 0;display:flex;flex-direction:column;gap:12px;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize}
 .cr{display:flex;align-items:flex-end;justify-content:space-between;height:60px;flex:none}.cr i{width:3px;height:18px;background:var(--e);opacity:.45}.cr i.m{height:34px}.cr i.on{height:56px;opacity:1;width:5px}
 .l.non{opacity:.45}.l.non span{text-decoration:line-through}
+/* Santé : des grandes bandes, et deux champs pour écrire */
+.sante{min-height:var(--H,100dvh);display:flex;flex-direction:column;background:var(--w);padding-bottom:calc(var(--b) + 64px)}
+.bd{flex:1;min-height:150px;display:flex;flex-direction:column;gap:8px;width:100%;padding:calc(var(--h) + 18px) 20px 14px;text-align:left}.bd+.bd{padding-top:18px}.bd .g{min-height:0}
+.champ{width:100%;flex:none;min-height:60px;padding:0 14px;font:inherit;font-size:18px;color:inherit;background:none;border:0;border-radius:0;box-shadow:inset 0 0 0 3px currentColor}.champ::placeholder{color:inherit;opacity:.6}.champ.gros{min-height:84px;font:400 44px/1 Anton,Impact,sans-serif;text-align:center}
 /* pendant l'ouverture : rien de rouge derrière le GO, sinon l'iPhone en fait un dégradé en haut de l'écran */
 html.ouvre,html.ouvre body{background:var(--w)}html.cache .nav{visibility:hidden}html.i15 #lo svg{top:77px;height:723px}
 /* Maison ou Salle : la seule autre forme arrondie, comme sur iPhone */
@@ -238,9 +242,13 @@ function saveProt(list){const k=iso(new Date());prot[k]=list;try{localStorage.se
 
 /* ---------- écrans : un seul truc énorme par écran ---------- */
 // Le mot est dessiné lettre par lettre puis étiré pour remplir toute sa place.
-function geant(txt){
+// Avec « ref » (le mot le plus long d’une liste), tous ses mots gardent la même lettre, calés à gauche.
+const large_=t=>[...String(t).toUpperCase()].reduce((a,c)=>a+(GL[c]?GL[c][1]-4:50),0);
+const plusLong=l=>l.reduce((a,b)=>large_(b)>large_(a)?b:a,'');
+function geant(txt,ref){
   let x=0,d='',a=1e9,b=1e9,c=-1e9,e=-1e9;
   for(const ch of String(txt).toUpperCase()){const g=GL[ch];if(!g){x+=50;continue}d+=`<path transform="translate(${x})" d="${g[0]}"/>`;a=Math.min(a,x+g[2]);b=Math.min(b,g[3]);c=Math.max(c,x+g[4]);e=Math.max(e,g[5]);x+=g[1]-4}
+  if(d&&ref)return `<svg viewBox="${a} ${GL.H[3]} ${Math.max(c-a,large_(ref))} ${GL.H[5]-GL.H[3]}" preserveAspectRatio="none" aria-hidden="true" style="overflow:visible">${d}</svg>`;
   return d?`<svg viewBox="${a} ${b} ${c-a} ${e-b}" preserveAspectRatio="none" aria-hidden="true">${d}</svg>`:'';
 }
 // Pour les chronos : même place pour chaque chiffre et cadre fixe, rien ne bouge d’une seconde à l’autre.
@@ -259,9 +267,11 @@ const K=(l,act,x='')=>`<button data-act="${act}" ${x}>${l}</button>`;
 const V=(k,html,c='')=>{teinte(k);return `<div class="v ${c}">${html}</div>`};
 const LIEN=(w,c)=>`<a class="${c||'lv'}" href="${w.url}" target="_blank" rel="noopener">${c?'Voir la vidéo':'<u>Voir la vidéo</u>'}</a>`;
 const H1=t=>`<h1 class="sr">${esc(t)}</h1>`;
-const nav=on=>`<nav class="nav" aria-label="Menu"><div>${[['home','Séance'],['week','Semaine'],['stats','Progrès'],['prot','Protéines']].map(([v,l])=>`<button data-act="tab:${v}" ${on===v?'aria-current="page"':''}><span>${l}</span></button>`).join('')}</div></nav>`;
+const nav=on=>`<nav class="nav" aria-label="Menu"><div>${[['home','Séance'],['week','Semaine'],['stats','Progrès'],['sante','Santé']].map(([v,l])=>`<button data-act="tab:${v}" ${on===v?'aria-current="page"':''}><span>${l}</span></button>`).join('')}</div></nav>`;
 const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
 const mot=n=>String(n).trim().split(/[\s+]/)[0]||'GO';
+// En grand, quatre lettres pour tout le monde : « Jambes » s’affiche LEGS (le nom de la séance ne change pas).
+const titre=n=>/^jambes$/i.test(mot(n))?'Legs':mot(n);
 const genre=n=>/^haut b/i.test(n)?'t':/^push/i.test(n)?'p':/^jamb/i.test(n)?'j':/^pull/i.test(n)?'t':'p';
 function teinte(k){const s=document.documentElement.style;s.setProperty('--k',`var(--${k})`);s.setProperty('--e',k==='c'?'var(--p)':'var(--c)');document.querySelector('meta[name=theme-color]').content={p:'#9e1649',j:'#6b0e31',t:'#4e0a24',w:'#310617',c:'#f6f3ea'}[k]}
 let chosen=null,armed=false,liste=false,chauffe=null;
@@ -598,7 +608,7 @@ function alertes(d,l){
 const quandCa=d=>P.attente[d]?`Prévu ${enMots(prochain())}. D’ici là, rien ne bouge.`:immediat()?'C’est lundi : tes changements comptent tout de suite.':`Tes changements arriveront ${enMots(prochain())}.`;
 function modifView(){
   const d=ed.jour,p=PROGRAM[d],l=prevu(d);
-  return V(genre(p.name),H1(`Modifier ${leJour(d)}`)+R(`Modifier ${leJour(d)}`,esc(p.name))+G(mot(p.name),'flex:0 0 130px;min-height:0')
+  return V(genre(p.name),H1(`Modifier ${leJour(d)}`)+R(`Modifier ${leJour(d)}`,esc(p.name))+G(titre(p.name),'flex:0 0 130px;min-height:0')
     +`<div class="d">${quandCa(d)}</div><div class="li">${l.map(([n,s,r],i)=>`<button class="l" data-act="mexo:${i}"><span><u>${esc(n)}</u></span><b>${s}<s>×</s>${volume(r)}</b></button>`).join('')}</div>`
     +alertes(d,l)+`<div style="margin-top:auto">${B('Ajouter un exercice','majout','o',l.length>=10?'disabled':'')}</div>`
     +`<div class="ls">${K('Retour','tab:week')}${P.attente[d]?K('Annuler les changements','mannule'):pareil(l,court(ORIG[d].ex))?'':K('Séance d’origine','morigine')}</div>`);
@@ -621,19 +631,19 @@ function exoView(){
     +`<div class="ls">${K('Monter','mordre:-1',ed.i?'':'disabled')}${K('Descendre','mordre:1',ed.i<l.length-1?'':'disabled')}${K('Enlever','moter',l.length>1?'':'disabled')}</div>`
     +`<div class="d">${quandCa(d)}</div><div class="ls">${K('<u>Retour</u>','modif')}</div>`);
 }
-const bande=(mot_,n,act,k)=>`<button class="M" style="background:var(--${k})" data-act="${act}" aria-label="${mot_}, ${n} exercices">${geant(mot_)}<span>${n}</span></button>`;
+const bande=(mot_,n,act,k,ref)=>`<button class="M" style="background:var(--${k})" data-act="${act}" aria-label="${mot_}, ${n} exercices">${geant(mot_,ref)}<span>${n}</span></button>`;
 function muscleView(){
   const m=ed.muscle,c=['p','j','t'];teinte('w');
-  return `<div class="Bib">${H1(m)}${R(m,`${CAT[m].filter(ici_).length} exercices`)}<div class="g" style="flex:0 0 130px;min-height:0;margin:0 18px 10px">${geant(m)}</div>${SOUS[m].filter(s=>CAT[m].some(e=>e.sub===s&&ici_(e))).map((s,i)=>bande(s,CAT[m].filter(e=>e.sub===s&&ici_(e)).length,'sous:'+s,c[i%3])).join('')}<div class="ls" style="margin-top:auto">${K('<u>Autre muscle</u>','bib')}</div></div>`;
+  return `<div class="Bib">${H1(m)}${R(m,`${CAT[m].filter(ici_).length} exercices`)}<div class="g" style="flex:0 0 130px;min-height:0;margin:0 18px 10px">${geant(m,plusLong(MUSCLES))}</div>${SOUS[m].filter(s=>CAT[m].some(e=>e.sub===s&&ici_(e))).map((s,i)=>bande(s,CAT[m].filter(e=>e.sub===s&&ici_(e)).length,'sous:'+s,c[i%3],plusLong(SOUS[m]))).join('')}<div class="ls" style="margin-top:auto">${K('<u>Autre muscle</u>','bib')}</div></div>`;
 }
 function bibView(){
   teinte('w');const c=['p','j','t'];
-  return `<div class="Bib">${H1('Bibliothèque')}${R(LIEU==='salle'?'Bibliothèque salle':'Bibliothèque maison',ed.choix?'Choisis un muscle':`${Object.values(BIB).filter(ici_).length} exercices`)}${MUSCLES.filter(m=>CAT[m].some(ici_)).map((m,i)=>bande(m,CAT[m].filter(ici_).length,'muscle:'+m,c[i%3])).join('')}<div class="ls">${K('Retour',ed.choix?(ed.choix.type==='ajout'?'modif':'mexo:'+ed.i):'tab:week')}</div></div>`;
+  return `<div class="Bib">${H1('Bibliothèque')}${R(LIEU==='salle'?'Bibliothèque salle':'Bibliothèque maison',ed.choix?'Choisis un muscle':`${Object.values(BIB).filter(ici_).length} exercices`)}${MUSCLES.filter(m=>CAT[m].some(ici_)).map((m,i)=>bande(m,CAT[m].filter(ici_).length,'muscle:'+m,c[i%3],plusLong(MUSCLES))).join('')}<div class="ls">${K('Retour',ed.choix?(ed.choix.type==='ajout'?'modif':'mexo:'+ed.i):'tab:week')}</div></div>`;
 }
 function sousView(){
   const m=ed.muscle,sb=ed.sous,ch=ed.choix,liste_=CAT[m].filter(e=>e.sub===sb&&ici_(e)),la=ch?prevu(ed.jour).map(x=>x[0]):[];
   const ou_=n=>Object.keys(PROGRAM).find(d=>PROGRAM[d].ex.some(e=>e.n===n));
-  return V('j',H1(sb)+R(`${m}, ${pl(liste_.length,'exercice')}`,ch?`Pour ${leJour(ed.jour)}`:'')+G(sb,'flex:0 0 130px;min-height:0')
+  return V('j',H1(sb)+R(`${m}, ${pl(liste_.length,'exercice')}`,ch?`Pour ${leJour(ed.jour)}`:'')+`<div class="g" style="flex:0 0 130px;min-height:0">${geant(sb,plusLong(SOUS[m]))}</div>`
     +`<div class="li">${liste_.map(e=>`<div class="l"><button class="n_" data-act="fiche:${esc(e.n)}"><u>${esc(e.n)}</u>${e.mat?`<br><span class="d">${esc(e.mat)}</span>`:''}</button>${ch?(la.includes(e.n)?'<span class="d">Déjà là</span>':`<button class="c_" data-act="mchoix:${esc(e.n)}" aria-label="Choisir ${esc(e.n)}">Choisir</button>`):`<span class="d">${ou_(e.n)||''}</span>`}</div>`).join('')}</div>`
     +`<div class="ls" style="margin-top:auto">${K('<u>Retour</u>',SOUS[m].length>1?'muscle:'+m:'bib')}${ch?K('<u>Autre muscle</u>','bib'):''}</div>`);
 }
@@ -852,7 +862,7 @@ function home(){
   const k=genre(p.name),reste=p.name.slice(mot(p.name).length).trim();
   const det=(id,l,x)=>`<button class="l" data-act="ech:${id}" aria-expanded="${chauffe===id}"><span>${l}</span><b>${chauffe===id?'<s>−</s>':'<s>+</s>'}</b></button>${chauffe===id?`<div class="tx">${x}</div>`:''}`;
   return V(k,H1(`${day}, ${p.name}`)+`<div class="r"><span>${salle?(day===t?'Ensuite : ':'')+day:(day===t?'Aujourd’hui':day)+(reste?', '+esc(reste.length<2?'séance '+reste:reste.replace(/^\+\s*/,'et ')):'')}</span>${K(`<u>${liste?'Fermer la liste':pl(p.ex.length,'exercice')}</u>`,'liste',`aria-expanded="${liste}"`)}</div>`
-    +G(mot(p.name),liste?'flex:0 0 150px;min-height:0':'')
+    +G(titre(p.name),liste?'flex:0 0 150px;min-height:0':'')
     +(liste?`<div class="li">${det('a','Échauffement',LIEU==='salle'?CHAUDS:CHAUD)}${p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')}${det('b','Étirements après',FROID)}<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+day)}</div></div>`:'')
     +tuiles+chiffres
     +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')+`<button class="vite" data-act="presse:${day}"><u>Pressé ?</u></button>`),'n')+nav('home');
@@ -862,7 +872,7 @@ function weekView(){
   const salle=LIEU==='salle',t=salle?suivante():today();teinte('w');
   return `<div style="min-height:var(--H,100dvh);padding-bottom:calc(var(--b) + 74px);background:var(--w)">${H1('Ma semaine')}<div>${(salle?cles():[...cles(),'Dimanche']).map(d=>{
     const p=PROGRAM[d],o=openDay===d;
-    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?mot(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><div class="cote">${pastille()}</div></div></div>`+nav('week');
+    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?titre(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><div class="cote">${pastille()}</div></div></div>`+nav('week');
 }
 const attente=()=>sync==='ok'?'':etat();
 function statsView(){
@@ -891,14 +901,59 @@ function calView(){
   const days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();let c='<i></i>'.repeat((m.getDay()+6)%7),nb=0;
   for(let i=1;i<=days;i++){const k=iso(new Date(m.getFullYear(),m.getMonth(),i)),f=set.has(k);nb+=f;c+=`<span class="${f?'f':k===iso(now)?'a':''}" ${f?`aria-label="${i}, séance faite"`:''}>${i}</span>`}
   return V('t',H1('Ta régularité')+R('Ta régularité',`Record : ${s.best}`)+`<div style="display:flex;gap:18px;flex:1 1 0;min-height:170px">${G(s.now,`flex:0 0 ${s.now>9?62:46}%;min-height:0`)}<div style="display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:30px;line-height:1.05;letter-spacing:-.04em">jour${s.now>1?'s':''}<br>d’affilée</span><span class="d">Le dimanche ne casse rien.</span></div></div>`
-    +attente()+R(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase()),pl(nb,'séance'))+`<div class="ca">${c}</div><div class="ls">${K('<u>Mois d’avant</u>','month:-1')}${month<0?K('<u>Mois d’après</u>','month:1'):''}</div>${quand()}<div class="ls" style="border-top:3px solid;padding-top:4px">${K('<u>Garder une copie</u>','sors',real().length?'':'disabled')}<label class="imp"><u>Remettre une copie</u><input type="file" accept=".txt,.tsv,text/plain" id="imp" class="sr"></label></div>${copie?`<div class="d" role="status">${copie}</div>`:''}`,'n')+nav('stats');
+    +attente()+R(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase()),pl(nb,'séance'))+`<div class="ca">${c}</div><div class="ls">${K('<u>Mois d’avant</u>','month:-1')}${month<0?K('<u>Mois d’après</u>','month:1'):''}</div>${quand()}<div class="ls" style="border-top:3px solid;padding-top:4px">${K('<u>Garder une copie</u>','sors',real().length||pesees().length||liste_de(AK).length?'':'disabled')}<label class="imp"><u>Remettre une copie</u><input type="file" accept=".txt,.tsv,text/plain" id="imp" class="sr"></label></div>${copie?`<div class="d" role="status">${copie}</div>`:''}`,'n')+nav('stats');
 }
 let niveau=0;
+/* ---------- Santé : manger et poids ---------- */
+const AK='coach-aliments', PDK='coach-poids';
+const liste_de=k=>{try{const l=JSON.parse(localStorage.getItem(k));return Array.isArray(l)?l:[]}catch(e){return []}};
+const range=(k,l)=>{try{localStorage.setItem(k,JSON.stringify(l))}catch(e){}};
+const aliments=()=>[...FOODS,...liste_de(AK)];
+const pesees=()=>liste_de(PDK).filter(x=>jourOK(x[0])&&x[1]>0).sort((a,b)=>a[0]<b[0]?-1:1);
+const jourOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
+const un=n=>fr(Math.round(n*10)/10);
+// Moyenne par semaine (du lundi) : le chiffre d’un seul jour bouge trop.
+function semaines(){
+  const m={};
+  for(const [j,kg] of pesees()){const d=new Date(j+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);(m[iso(d)]=m[iso(d)]||[]).push(kg)}
+  return Object.keys(m).sort().map(k=>({k,kg:Math.round(m[k].reduce((a,b)=>a+b,0)/m[k].length*10)/10,n:m[k].length}));
+}
+const ecart=(a,b)=>{const d=Math.round((b-a)*10)/10;return (d>0?'+ ':d<0?'− ':'')+fr(Math.abs(d))+' kg'};
+const bandeS=(t,k,a,b,act)=>`<button class="bd" style="background:var(--${k})" data-act="${act}" aria-label="${t}, ${a}, ${b}"><div class="g">${geant(t)}</div>${R(a,b)}</button>`;
+function santeView(){
+  teinte('w');
+  const g=grams(),w=semaines(),der=w[w.length-1];
+  return `<div class="sante">${H1('Santé')}${bandeS('MANGER','p',g>=110?'objectif atteint':`encore ${110-g} g`,`${g} / 110 g`,'tab:prot')}${bandeS('POIDS','j',w.length>1?`depuis ${pl(w.length,'semaine')}`:der?'cette semaine':'rien de noté',w.length>1?ecart(w[0].kg,der.kg):der?un(der.kg)+' kg':'note-le','tab:poids')}</div>`+nav('sante');
+}
+function poidsView(){
+  const w=semaines(),der=w[w.length-1],vues=w.slice(-6),v=vues.map(x=>x.kg),hi=Math.max(...v),lo=Math.min(...v)-1;
+  return V('j',H1('Ton poids')+R('Ton poids',K('<u>Retour</u>','tab:sante'))+G(der?un(der.kg):'POIDS')
+    +(der?R('kilos',der.n>1?'moyenne de la semaine':'cette semaine'):'<div>Pèse-toi le matin, avant de manger : c’est là que ça se compare le mieux.</div>')
+    +(vues.length>1?`<div class="ba" style="flex:0 0 130px;min-height:0" role="img" aria-label="Poids par semaine : ${v.map(un).join(', ')}">${vues.map(x=>`<i style="height:${30+70*(x.kg-lo)/(hi-lo)}%">${un(x.kg)}</i>`).join('')}</div>`+R(`depuis ${pl(w.length,'semaine')}`,ecart(w[0].kg,der.kg)):'')
+    +B('Noter mon poids','tab:peser'),'n')+nav('sante');
+}
+function peserView(){
+  const l=pesees(),d=l.length?fr(l[l.length-1][1]):'';
+  return V('j',H1('Noter mon poids')+R('Aujourd’hui',K('<u>Retour</u>','tab:poids'))+G('KILOS','flex:0 0 150px;min-height:0')
+    +`<input class="champ gros" id="kg" inputmode="decimal" autocomplete="off" aria-label="Ton poids en kilos" placeholder="en kilos" value="${d}">${saveMsg?`<div role="alert">${esc(saveMsg)}</div>`:''}${B('Enregistrer','pese')}`,'n')+nav('sante');
+}
+function alimView(){
+  const l=liste_de(AK);
+  return V('w',H1('Mes aliments')+R('Mes aliments',K('<u>Retour</u>','tab:prot'))+G('MIENS','flex:0 0 120px;min-height:0')
+    +`<div>Un aliment ou un repas que tu manges souvent.</div><input class="champ" id="an" maxlength="40" autocomplete="off" aria-label="Nom" placeholder="Nom"><input class="champ" id="ag" inputmode="numeric" autocomplete="off" aria-label="Grammes de protéines" placeholder="Grammes de protéines">${saveMsg?`<div role="alert">${esc(saveMsg)}</div>`:''}${B('Ajouter','alim')}`
+    +`<div class="li">${l.map(([n,v],i)=>`<div class="l"><span class="n_">${esc(n)}, ${v} g</span><button class="c_" data-act="oublie:${i}" aria-label="Enlever ${esc(n)}">Enlever</button></div>`).join('')}</div>`,'n')+nav('sante');
+}
+// Le plus petit aliment qui finit la journée ; sinon le plus gros.
+function pourFinir(g){
+  if(g>=110)return '';
+  const l=aliments().slice().sort((a,b)=>a[1]-b[1]),x=l.find(a=>g+a[1]>=110)||l[l.length-1];
+  return `<div class="d">Pour ${g+x[1]>=110?'finir':'avancer'} : ${esc(x[0])}, + ${x[1]} g.</div>`;
+}
 function protView(){
   const g=grams(),h=Math.min(100,g/1.1),de=niveau;niveau=h;
   if(de!==h)requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=document.querySelector('.niv');if(n)n.style.height=h+'%'}));
   teinte(h>4?'p':'w');
-  return `<div class="v n pr" style="background:var(--w);position:relative"><div class="niv" style="height:${de}%"></div>${H1('Protéines du jour')}${R('Protéines','Objectif 110 g')}${G(g)}${R(g>=110?'Objectif atteint. Propre.':g>=100?'Le minimum y est.':`Encore ${110-g} g`,K('<u>Annuler le dernier</u>','undo',items().length?'':'disabled'))}<div class="li">${FOODS.map(([n,v])=>`<button class="l" data-act="food:${v}"><span>${n}</span><b><s>+</s>${v}</b></button>`).join('')}</div>${protState==='local'?'<div class="d">Gardé seulement sur ce téléphone pour l’instant.</div>':''}</div>`+nav('prot');
+  return `<div class="v n pr" style="background:var(--w);position:relative"><div class="niv" style="height:${de}%"></div>${H1('Protéines du jour')}${R('Protéines, objectif 110 g',K('<u>Retour</u>','tab:sante'))}${G(g)}${R(g>=110?'Objectif atteint. Propre.':g>=100?'Le minimum y est.':`Encore ${110-g} g`,K('<u>Annuler le dernier</u>','undo',items().length?'':'disabled'))}${pourFinir(g)}<div class="li">${aliments().map(([n,v])=>`<button class="l" data-act="food:${v}"><span>${esc(n)}</span><b><s>+</s>${v}</b></button>`).join('')}</div><div class="ls">${K('<u>Mes aliments</u>','tab:alim')}</div>${protState==='local'?'<div class="d">Gardé seulement sur ce téléphone pour l’instant.</div>':''}</div>`+nav('sante');
 }
 function setView(){
   const r=S.run,e=cur(),i=info(e),n=e.done.length,full=n>=e.s,k=genre(r.name),lourd=charge(e);
@@ -953,6 +1008,22 @@ const consigne=()=>prepare()?(tenue.cote>1?'Autre côté':'Place-toi'):'Tiens';
 const left=()=>Math.max(0,Math.ceil((S.run.rest-Date.now())/1000));
 const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 // Le même écran, dessiné deux fois et inversé : la couleur descend avec le chrono.
+// Meilleur que tout ce qui est noté (kilos pour la salle, répétitions ou secondes sinon). Une fois par exercice et par séance.
+function record(e){
+  if(e.record||e.note||info(e).min)return null;
+  const avant=real().filter(x=>x[2]===e.n&&!mal(x)&&fait(x).length);
+  if(charge(e)){
+    const l=avant.flatMap(kilos),aide=e.k==='a';if(!l.length)return null;
+    const best=dur_(l,aide);return (aide?e.kg<best:e.kg>best)?{n:e.n,val:e.kg,avant:best,unite:aide?'kilos d’aide':'kilos'}:null;
+  }
+  if(!avant.length)return null;
+  const best=Math.max(...avant.flatMap(fait)),v=e.done[e.done.length-1];
+  return v>best?{n:e.n,val:v,avant:best,unite:info(e).sec?'secondes':'répétitions'}:null;
+}
+function recordView(){
+  const x=S.run.record;
+  return V('c',H1(`Record : ${x.n}`)+R(esc(x.n),'')+G('RECORD','flex:0 0 34%;min-height:150px')+G(fr(x.val))+R(x.unite,`avant : ${fr(x.avant)}`)+'<div style="font-size:27px;line-height:1.12;letter-spacing:-.03em">Ton meilleur depuis le début.</div>'+B('Continuer','bravo'));
+}
 function restView(){
   const e=cur(),n=e.done.length,s=left(),k=genre(S.run.name);
   const x=c=>`<div class="v" ${c}><div class="r"><span class="msg">${s?'Souffle':'C’est l’heure'}</span><span>${n<e.s?`Ensuite, série ${n+1}`:'Ensuite, autre exercice'}</span></div><div class="g hor">${s?compteur(clock(s)):geant('GO')}</div>${R(n<e.s?`Encore ${e.goal[n]} ${info(e).sec?'secondes':'répétitions'}${charge(e)?` à ${fr(e.kg)} kg`:''}`:esc(S.run.items[S.run.i+1]?.n||'Fin de séance'),'Pas de TikTok')}<div class="bs">${B('<s>+</s> 15 s','more','o')}${B('Repartir','go')}</div></div>`;
@@ -1000,16 +1071,25 @@ function reprendProgramme(texte){
   const l=texte.split(/\r?\n/).find(x=>x.startsWith('#programme\t'));if(!l||touche())return false;
   try{const q=JSON.parse(l.slice(11));P={...vide(),...q};ecritP();applique();return touche()}catch(e){return false}
 }
+// Poids et aliments d’une copie : on ajoute ce qui manque, on n’écrase rien.
+function reprendSante(texte){
+  let pris=false;
+  for(const [t,k] of [['#poids',PDK],['#aliments',AK]]){
+    const l=texte.split(/\r?\n/).find(x=>x.startsWith(t+'\t'));if(!l)continue;
+    try{const a=liste_de(k),n=JSON.parse(l.slice(t.length+1)).filter(y=>Array.isArray(y)&&typeof y[0]==='string'&&+y[1]>0&&!a.some(x=>x[0]===y[0])).map(y=>[y[0],+y[1]]);if(n.length){range(k,[...a,...n]);pris=true}}catch(e){}
+  }
+  return pris;
+}
 const derniere=()=>{try{return localStorage.getItem(CK)||''}catch(e){return ''}};
 const aCopier=()=>{const d=derniere();return real().length>0&&(!d||(new Date(iso(new Date()))-new Date(d))/864e5>=7)};
 const notee=()=>{try{localStorage.setItem(CK,iso(new Date()))}catch(e){}};
 async function sors(){
-  const x=[TETE,...lit(),...(touche()?[['#programme',JSON.stringify(P)]]:[])].map(l=>l.join('\t')).join('\n'),f=new File([x],'journal-coach.txt',{type:'text/plain'});
+  const x=[TETE,...lit(),...(touche()?[['#programme',JSON.stringify(P)]]:[]),...[['#poids',PDK],['#aliments',AK]].filter(([,k])=>liste_de(k).length).map(([t,k])=>[t,JSON.stringify(liste_de(k))])].map(l=>l.join('\t')).join('\n'),f=new File([x],'journal-coach.txt',{type:'text/plain'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});notee();copie='Copie faite.'}else{await navigator.clipboard.writeText(x);notee();copie='Journal copié. Colle-le dans une note.'}}catch(e){if(e.name==='AbortError')return;copie='La copie n’a pas marché.'}
   draw()}
 async function rentre(f){
-  try{const texte=await f.text(),repris=reprendProgramme(texte),l=texte.split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x.length>=8&&/^\d{2}\/\d{2}\/\d{4}$/.test(x[0]));
-    if(!l.length){copie='Ce fichier n’est pas un journal du coach.';return draw()}
+  try{const texte=await f.text(),repris=reprendProgramme(texte),sante=reprendSante(texte),l=texte.split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x.length>=8&&/^\d{2}\/\d{2}\/\d{4}$/.test(x[0]));
+    if(!l.length){copie=sante||repris?'C’est revenu.':'Ce fichier n’est pas un journal du coach.';return draw()}
     const a=lit(),n=l.filter(y=>!a.some(x=>x[0]===y[0]&&x[1]===y[1]&&x[2]===y[2]));ecrit([...a,...n].sort((p,q)=>parseFR(p[0])-parseFR(q[0])));copie=(n.length?pl(n.length,'exercice')+' de retour.':'Tout était déjà là.')+(repris?' Ton programme aussi.':'')}catch(e){copie='Fichier illisible.'}
   draw()}
 // L'écran reste allumé pendant la séance, si le téléphone l'accepte.
@@ -1036,12 +1116,13 @@ let vue='';
 function draw(){
   clearInterval(tick);applique();
   const v=S.run||S.view==='saved'?S.view:'home';
-  const tabs={temps:tempsView,court:courtView,week:weekView,stats:statsView,cal:calView,prot:protView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
+  const tabs={temps:tempsView,court:courtView,week:weekView,stats:statsView,cal:calView,prot:protView,sante:santeView,poids:poidsView,peser:peserView,alim:alimView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
   const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:S.view==='temps'||S.view==='court'?jourT:ECRANS.includes(S.view)?ed.jour+ed.muscle+ed.sous:'');
   if(S.view!=='prot')niveau=0;
   if(!(S.view==='set'||guide())||!S.run||S.run.hurt)tenue=null;
   if(porte){$.innerHTML=porteView();$.className='';vue='';return}
   if(fiche){tenue=null;$.innerHTML=ficheView();$.className='';vue='';return}
+  if(S.run&&S.run.record&&['rest','froid','end'].includes(S.view)){tenue=null;$.innerHTML=recordView();$.className='neuf';vue='record';return}
   $.innerHTML=(tabs[S.view]||{home,plan:planView,set:setView,rest:restView,end:endView,saved:savedView,chaud:guideView,froid:guideView}[v]||home)();
   $.className=cle!==vue?'neuf':v==='set'&&S.view==='set'||S.view==='prot'?'pop':'';vue=cle;
   if(S.view==='rest'&&S.run){
@@ -1083,11 +1164,18 @@ $.addEventListener('click',ev=>{
   if(a==='pick'){chosen=x;chauffe=null}
   else if(a==='liste')liste=!liste;
   else if(a==='ech')chauffe=chauffe===x?null:x;
-  else if(a==='tab'){if(r&&['set','rest','end','chaud','froid','plan'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
+  else if(a==='tab'){saveMsg='';if(r&&['set','rest','end','chaud','froid','plan'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
   else if(a==='day')openDay=openDay===x?null:x;
   else if(a==='month')month=Math.min(0,month+ +x);
   else if(a==='food')saveProt([...items(),+x]);
   else if(a==='undo')saveProt(items().slice(0,-1));
+  else if(a==='pese'){const kg=Math.round(parseFloat($.querySelector('#kg').value.replace(',','.'))*10)/10;
+    if(!(kg>=30&&kg<=250))saveMsg='Écris ton poids en kilos, par exemple 70,5.';
+    else{const j=iso(new Date());range(PDK,[...pesees().filter(x=>x[0]!==j),[j,kg]]);saveMsg='';S.view='poids'}}
+  else if(a==='alim'){const n=$.querySelector('#an').value.replace(/[\t\n]/g,' ').trim(),v=Math.round(+$.querySelector('#ag').value.replace(',','.'));
+    if(!n||!(v>0&&v<=150))saveMsg='Il faut un nom et des grammes (de 1 à 150).';
+    else{range(AK,[...liste_de(AK).filter(x=>x[0]!==n),[n,v]]);saveMsg=''}}
+  else if(a==='oublie')range(AK,liste_de(AK).filter((_,i)=>i!==+x));
   else if(a==='resume'){S.view=r.resume||'set';veille()}
   else if(a==='drop'){if(armed){S={view:'home',run:null};armed=false}else armed=true}
   else if(a==='home'){if(r)r.resume=S.view;S.view='home';window.scrollTo(0,0)}
@@ -1097,7 +1185,8 @@ $.addEventListener('click',ev=>{
   else if(a==='plan')S.view='plan';
   else if(a==='garde')r.garde=x==='1';
   else if(a==='prends')prends(x);
-  else if(a==='ok'){const e=cur();if(charge(e))e.kgs.push(e.kg);e.done.push(e.val);const more=e.done.length<e.s;e.val=more?e.goal[e.done.length]:e.val;if(more||r.i<r.items.length-1){r.restAll=e.rest*1000;r.rest=Date.now()+r.restAll;S.view='rest';window.scrollTo(0,0)}else termine()}
+  else if(a==='ok'){const e=cur();if(charge(e))e.kgs.push(e.kg);e.done.push(e.val);const more=e.done.length<e.s;const rc=record(e);if(rc){r.record=rc;e.record=true;bip(1)}e.val=more?e.goal[e.done.length]:e.val;if(more||r.i<r.items.length-1){r.restAll=e.rest*1000;r.rest=Date.now()+r.restAll;S.view='rest';window.scrollTo(0,0)}else termine()}
+  else if(a==='bravo')delete r.record;
   else if(a==='redo'){const e=cur();if(+x<e.done.length){e.val=e.done[+x];e.done.length=+x;if(charge(e)){e.kg=e.kgs[+x];e.kgs.length=+x}}}
   else if(a==='go'){if(cur().done.length>=cur().s)nextExercise();else S.view='set'}
   else if(a==='more'){r.rest=Math.max(r.rest,Date.now())+15000;r.restAll=Math.max(r.restAll||0,r.rest-Date.now())}
@@ -1156,7 +1245,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 /* bouton vert « Nouveautés prêtes » : on compare la version ouverte à celle en ligne, à l'ouverture puis à chaque retour dans l'appli */
 {const ici=document.querySelector('meta[name=version]').content;let vu='',der=0;
- const occupe=()=>S.run&&!['home','week','stats','cal','prot','temps','court',...ECRANS].includes(S.view);
+ const occupe=()=>S.run&&!['home','week','stats','cal','prot','sante','poids','peser','alim','temps','court',...ECRANS].includes(S.view);
  const regarde=async()=>{
   if(document.hidden||occupe()||document.querySelector('.maj')||Date.now()-der<60000)return;der=Date.now();
   try{const r=await fetch('./',{cache:'no-store'});if(!r.ok)return;

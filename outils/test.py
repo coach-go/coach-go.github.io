@@ -48,7 +48,7 @@ with sync_playwright() as p:
         a('home'); a('tab:week'); photo('8-semaine'); a('tab:stats'); a('tab:cal')
         g.set_input_files('#imp', {'name': 'j.txt', 'mimeType': 'text/plain', 'buffer': JOURNAL.encode()}); g.wait_for_timeout(400)
         verifie(g.evaluate("JSON.parse(localStorage.getItem('coach-journal')).length") == 4, f'{h} : une copie se remet sans doublon ni perte')
-        photo('9-regularite'); a('tab:stats'); photo('10-progres'); a('tab:prot'); a('food:40'); a('food:25'); g.wait_for_timeout(600); photo('11-proteines'); a('tab:home'); a('pick:Dimanche'); photo('12-dimanche')
+        photo('9-regularite'); a('tab:stats'); photo('10-progres'); a('tab:sante'); photo('10b-sante'); a('tab:prot'); a('food:40'); a('food:25'); g.wait_for_timeout(600); photo('11-proteines'); a('tab:home'); a('pick:Dimanche'); photo('12-dimanche')
         j4 = g.evaluate("JSON.parse(localStorage.getItem('coach-journal'))")
         # douleur, séance écourtée, rappel de copie, chrono de tenue
         ligne = lambda d, sets, note: [d, 'Lundi PUSH force', 'Pompes classiques', *sets, '0', '7', '7', note]
@@ -132,6 +132,28 @@ with sync_playwright() as p:
         a('courte'); verifie(g.evaluate("([n,c])=>S.view==='chaud'&&S.run.items.length===n&&S.run.items.every(e=>e.s<=3&&e.goal.length===e.s)&&PROGRAM.Mardi.ex.length===c", [n30, complet]), f'{h} : la séance courte démarre, programme intact')
         verifie(g.evaluate("JSON.parse(localStorage.getItem('coach-v1')).run.items.length") == n30, f'{h} : la séance courte survit à un rechargement')
         g.evaluate("S={view:'home',run:null};chosen=null;keep();draw()")
+        # Santé : poids et aliments à soi, gardés dans la copie
+        g.evaluate("localStorage.removeItem('coach-poids');localStorage.removeItem('coach-aliments');S={view:'sante',run:null};fiche=null;draw()"); g.wait_for_timeout(450); photo('60-sante')
+        a('tab:poids'); photo('61-poids-vide'); a('tab:peser'); g.fill('#kg', 'abc'); a('pese'); verifie(g.evaluate("S.view==='peser'&&!pesees().length"), f'{h} : un poids illisible n’est pas noté')
+        g.fill('#kg', '70,4'); photo('62-peser'); a('pese'); verifie(g.evaluate("S.view==='poids'&&pesees().length===1&&pesees()[0][1]===70.4"), f'{h} : le poids est noté')
+        g.evaluate("r=>{range('coach-poids',[...r,...pesees()]);draw()}", [['2026-12-07', 69.6], ['2026-12-14', 69.9], ['2026-12-21', 70.1]]); g.wait_for_timeout(450); photo('63-poids')
+        a('tab:sante'); photo('64-sante-remplie'); a('tab:prot'); a('tab:alim'); g.fill('#an', 'Mon shaker'); g.fill('#ag', '30'); a('alim'); photo('65-aliments')
+        a('tab:prot'); avant_g = g.evaluate('grams()'); a('food:30'); photo('66-manger'); verifie(g.evaluate('grams()') == avant_g + 30 and 'Mon shaker' in g.inner_text('#app'), f'{h} : mon aliment s’ajoute')
+        copie2 = g.evaluate("async()=>{let t;navigator.canShare=()=>false;Object.defineProperty(navigator,'clipboard',{value:{writeText:async x=>{t=x}},configurable:true});await sors();return t}")
+        g.evaluate("localStorage.removeItem('coach-poids');localStorage.removeItem('coach-aliments');S={view:'cal',run:null};draw()"); g.wait_for_timeout(450)
+        g.set_input_files('#imp', {'name': 'j.txt', 'mimeType': 'text/plain', 'buffer': copie2.encode()}); g.wait_for_timeout(500)
+        verifie(g.evaluate("pesees().length===4&&liste_de('coach-aliments')[0][0]==='Mon shaker'"), f'{h} : la copie remet le poids et les aliments')
+        # RECORD : seulement quand on bat tout ce qui est noté
+        rec = "([r,v])=>{ecrit(r);S={view:'home',run:null};start('Lundi');S.view='set';S.run.items[0].val=v;draw()}"
+        vieux = [['21/12/2026', 'Lundi PUSH force', 'Pompes classiques', '12', '12', '11', '11', '46', '7', '7', '']]
+        g.evaluate(rec, [vieux, 12]); g.wait_for_timeout(450); a('ok'); verifie(g.evaluate("!S.run.record"), f'{h} : égaler n’est pas un record')
+        g.evaluate(rec, [vieux, 16]); g.wait_for_timeout(450); a('ok'); photo('67-record'); verifie('avant : 12' in g.inner_text('#app'), f'{h} : l’écran Record s’affiche')
+        a('bravo'); verifie(g.evaluate("S.view==='rest'&&!S.run.record"), f'{h} : Continuer ramène au repos')
+        a('go'); g.evaluate("cur().val=20;draw()"); g.wait_for_timeout(450); a('ok'); verifie(g.evaluate("!S.run.record"), f'{h} : un seul record par exercice et par séance')
+        g.evaluate("chosen=null;S={view:'week',run:null};openDay=null;draw()"); g.wait_for_timeout(450); photo('68-semaine-legs')
+        g.evaluate("S={view:'bib',run:null};ed={...ed,choix:null};draw()"); g.wait_for_timeout(450); photo('69-muscles'); a('muscle:Dos'); photo('69b-dos')
+        g.evaluate("localStorage.removeItem('coach-poids');localStorage.removeItem('coach-aliments')")
+        g.evaluate("S={view:'home',run:null};keep();draw()"); g.evaluate("r=>{ecrit(r);draw()}", j4)
         # chaque bouton retour ramène bien à l'écran d'avant
         def retour(prepare, clic, attendu, quoi):
             g.evaluate("S={view:'week',run:null};fiche=null;ed={jour:'Lundi',i:0,muscle:'Dos',choix:null};" + prepare + ";draw()"); g.wait_for_timeout(450)

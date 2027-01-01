@@ -9,7 +9,8 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 - `outils/test.py` : joue une vraie séance sur deux tailles de téléphone. À lancer avant chaque mise en ligne (`pip install playwright` puis `playwright install chromium` si besoin), puis REGARDER les captures dans `/tmp/coach-essai`.
 
 ## Le code en bref
-- `S` = état de l'écran et séance en cours. `draw()` redessine tout, chaque écran est une fonction : `home`, `setView` (série), `restView` (repos), `endView` (fin), `savedView`, `weekView`, `statsView`, `calView` (régularité), `protView`.
+- `S` = état de l'écran et séance en cours. `draw()` redessine tout, chaque écran est une fonction : `home`, `setView` (série), `restView` (repos), `endView` (fin), `savedView`, `weekView`, `statsView`, `calView` (régularité), `santeView` (onglet Santé), `protView` (Manger), `poidsView`, `peserView`, `alimView` (mes aliments).
+- `record()` / `recordView` : l’écran RECORD juste après la série, quand on bat tout ce qui est noté (une fois par exercice et par séance).
 - Les boutons portent `data-act="action:valeur"`, tout passe par un seul écouteur de clic.
 - `PROGRAM` : les 6 séances (lundi à samedi). `ex(nom, séries, reps, repos en secondes, conseil)`. Séries : 4 au plus. `max` et `30-60 s` sont acceptés pour les reps.
 - `PAS` : échauffement et étirements guidés (écrans `chaud` et `froid`, `guideView`). Les textes de la liste d’accueil sont `CHAUD` et `FROID` : garder les deux d’accord.
@@ -35,9 +36,11 @@ Tout est sur le téléphone, dans localStorage :
 - `coach-journal` : une ligne par exercice `[date JJ/MM/AAAA, "Lundi PUSH force", exercice, série 1 à 4, total, ressenti, sommeil, notes]`
 - `coach-programme` : les séances modifiées `{actif, attente, le, min}` (exercices en `[nom, séries, reps]`). Part avec « Garder une copie » (ligne `#programme`).
 - `coach-v1` : la séance en cours. `coach-prot` : les protéines du jour.
+- `coach-poids` : `[["AAAA-MM-JJ", kilos]]`. `coach-aliments` : `[[nom, grammes de protéines]]`. Les deux partent avec « Garder une copie » (lignes `#poids`, `#aliments`).
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 
 ## Style
+En grand, les séances ont des mots de 4 lettres (PUSH, PULL, LEGS, HAUT) : `titre()` affiche LEGS pour « Jambes ». Les noms de muscles gardent tous la même lettre, calés à gauche (`geant(mot, plusLong(liste))`).
 Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits (seules exceptions : le bouton vert « Nouveautés prêtes » et la pilule Maison / Salle, arrondis), aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
 - Push `#9e1649`, Jambes `#6b0e31`, Pull `#4e0a24`, Repos et ouverture `#310617`, textes et boutons crème `#f6f3ea`.
 - Deux écrans s'inversent exprès, fond crème et chiffres pourpres : le chrono de repos au fil du temps, et STOP (« J'ai mal »).
