@@ -1,0 +1,58 @@
+# Les notifications de Coach. Réveillé toutes les 10 minutes par outils/reveil.gs.
+# Dépôt public, journaux publics : rien ici n'affiche le secret COACH_NOTIF.
+name: Notifications
+on:
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: Envoyer tout de suite, pour essayer
+        type: boolean
+        default: false
+permissions:
+  contents: read
+# un seul robot à la fois : c'est ce qui évite le doublon
+concurrency:
+  group: notif
+  cancel-in-progress: false
+jobs:
+  envoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ESSAI: ${{ inputs.essai }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Est-ce le moment ?
+        id: quand
+        env:
+          COACH_NOTIF: ${{ secrets.COACH_NOTIF }}
+        run: node outils/robot/notif.mjs quand
+      - name: Déjà envoyée aujourd'hui ?
+        id: deja
+        if: steps.quand.outputs.aller == 'oui' && !inputs.essai
+        uses: actions/cache/restore@v5
+        with:
+          path: .envoyee
+          key: coach-envoyee-${{ steps.quand.outputs.jour }}
+          lookup-only: true
+      - name: Installer web-push
+        id: pret
+        if: steps.quand.outputs.aller == 'oui' && steps.deja.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix outils/robot
+      - name: Attendre la bonne minute
+        if: steps.pret.outcome == 'success'
+        env:
+          COACH_NOTIF: ${{ secrets.COACH_NOTIF }}
+        run: node outils/robot/notif.mjs attendre && date > .envoyee
+      # On marque la journée avant d'envoyer : mieux vaut une notification perdue que deux.
+      - name: Marquer la journée
+        if: steps.pret.outcome == 'success' && !inputs.essai
+        uses: actions/cache/save@v5
+        with:
+          path: .envoyee
+          key: coach-envoyee-${{ steps.quand.outputs.jour }}
+      - name: Envoyer
+        if: steps.pret.outcome == 'success'
+        env:
+          COACH_NOTIF: ${{ secrets.COACH_NOTIF }}
+        run: node outils/robot/notif.mjs envoyer

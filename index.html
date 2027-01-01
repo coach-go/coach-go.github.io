@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="ouverture-1179.png">
-<meta name="version" content="17">
+<meta name="version" content="18">
 <meta name="theme-color" content="#9e1649">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
@@ -864,21 +864,21 @@ function home(){
   const tuiles=`<div class="Ts${salle?' s':''}">${(salle?cles():[...cles(),'Dimanche']).map(d=>`<button class="T ${d===day?'on':''}" data-act="pick:${d}" aria-label="${d}" aria-pressed="${d===day}">${salle?d:d[0]}</button>`).join('')}</div>`;
   const chiffres=sync==='ok'?R(`${pl(streaks().now,'jour')} d’affilée`,`${grams()} / 110 g`):etat();
   const reprise=run?`<div class="bs">${B(armed?'Sûr ?':'Effacer','drop','o')}${B('Reprendre','resume')}</div>`:'';
-  if(!p)return V('w',H1('Dimanche, repos')+R(day===t?'Aujourd’hui':'Dimanche','Récup active')+G('REPOS')+`<div>Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>`+tuiles+chiffres+(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:''),'n')+nav('home');
+  if(!p)return V('w',H1('Dimanche, repos')+R(day===t?'Aujourd’hui':'Dimanche','Récup active')+G('REPOS')+`<div>Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>`+tuiles+chiffres+(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:'')+alerte_(),'n')+nav('home');
   const k=genre(p.name),reste=p.name.slice(mot(p.name).length).trim();
   const det=(id,l,x)=>`<button class="l" data-act="ech:${id}" aria-expanded="${chauffe===id}"><span>${l}</span><b>${chauffe===id?'<s>−</s>':'<s>+</s>'}</b></button>${chauffe===id?`<div class="tx">${x}</div>`:''}`;
   return V(k,H1(`${day}, ${p.name}`)+`<div class="r"><span>${salle?(day===t?'Ensuite : ':'')+day:(day===t?'Aujourd’hui':day)+(reste?', '+esc(reste.length<2?'séance '+reste:reste.replace(/^\+\s*/,'et ')):'')}</span>${K(`<u>${liste?'Fermer la liste':pl(p.ex.length,'exercice')}</u>`,'liste',`aria-expanded="${liste}"`)}</div>`
     +G(titre(p.name),liste?'flex:0 0 150px;min-height:0':'')
     +(liste?`<div class="li">${det('a','Échauffement',LIEU==='salle'?CHAUDS:CHAUD)}${p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')}${det('b','Étirements après',FROID)}<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+day)}</div></div>`:'')
     +tuiles+chiffres
-    +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')+`<button class="vite" data-act="presse:${day}"><u>Pressé ?</u></button>`),'n')+nav('home');
+    +(run?R(`En cours : ${esc(mot(run.name).toLowerCase())}, ${run.day.toLowerCase()}`)+reprise:B('On y va','start:'+day,'',sync==='load'?'disabled':'')+`<button class="vite" data-act="presse:${day}"><u>Pressé ?</u></button>`)+alerte_(),'n')+nav('home');
 }
 let openDay=today(),picked=null,month=0;
 function weekView(){
   const salle=LIEU==='salle',t=salle?suivante():today();teinte('w');
   return `<div style="min-height:var(--H,100dvh);padding-bottom:calc(var(--b) + 74px);background:var(--w)">${H1('Ma semaine')}<div>${(salle?cles():[...cles(),'Dimanche']).map(d=>{
     const p=PROGRAM[d],o=openDay===d;
-    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?titre(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><div class="cote">${pastille()}</div></div></div>`+nav('week');
+    return `<section class="J" style="--f:var(--${p?genre(p.name):'w'})"><button data-act="day:${d}" aria-expanded="${o}" aria-label="${d}, ${p?esc(p.name):'repos'}"><span>${d}${d===t?`<br><span class="d">${salle?'la prochaine':'aujourd’hui'}</span>`:''}${P.attente[d]?'<br><span class="d">change lundi</span>':''}</span>${geant(p?titre(p.name):'REPOS')}</button>${o?`<div class="in">${p?p.ex.map(e=>`<button class="l" data-act="fiche:${esc(e.n)}"><span><u>${esc(e.n)}</u></span><b>${e.s}<s>×</s>${esc(e.r.replace(/\/.*/,''))}</b></button>`).join('')+(S.run?'':`<div style="--k:var(--${genre(p.name)});margin-top:10px">${B('Faire cette séance','start:'+d,'',sync==='load'?'disabled':'')}</div>`)+`<div class="ls">${K('<u>Modifier cette séance</u>','mjour:'+d)}</div>`:'<div class="tx">Marche ou vélo 30 à 45 min, mobilité 20 min. Tu l’as mérité.</div>'}</div>`:''}</section>`}).join('')}<section class="J" style="--f:var(--p)"><button data-act="biblio" aria-label="Bibliothèque d’exercices"><span>Tous les<br>exercices</span>${geant('EXOS')}</button></section><div class="cote">${pastille()}</div><div class="ls" style="justify-content:center">${K('<u>Notifications</u>','tab:notif')}</div></div></div>`+nav('week');
 }
 const attente=()=>sync==='ok'?'':etat();
 const portes=()=>`<div class="Ts">${[['objectif','Objectif'],['muscles','Muscles'],['mois','Mon mois']].map(([v,l])=>`<button class="T" data-act="tab:${v}">${l}</button>`).join('')}</div>`;
@@ -910,6 +910,85 @@ function calView(){
   for(let i=1;i<=days;i++){const k=iso(new Date(m.getFullYear(),m.getMonth(),i)),f=set.has(k);nb+=f;c+=`<span class="${f?'f':k===iso(now)?'a':''}" ${f?`aria-label="${i}, séance faite"`:''}>${i}</span>`}
   return V('t',H1('Ta régularité')+R('Ta régularité',`Record : ${s.best}`)+`<div style="display:flex;gap:18px;flex:1 1 0;min-height:170px">${G(s.now,`flex:0 0 ${s.now>9?62:46}%;min-height:0`)}<div style="display:flex;flex-direction:column;justify-content:space-between"><span style="font-size:30px;line-height:1.05;letter-spacing:-.04em">jour${s.now>1?'s':''}<br>d’affilée</span><span class="d">Le dimanche ne casse rien.</span></div></div>`
     +attente()+R(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase()),pl(nb,'séance'))+`<div class="ca">${c}</div><div class="ls">${K('<u>Mois d’avant</u>','month:-1')}${month<0?K('<u>Mois d’après</u>','month:1'):''}</div>${quand()}<div class="ls" style="border-top:3px solid;padding-top:4px">${K('<u>Garder une copie</u>','sors',real().length||PARTS.some(([,k])=>liste_de(k).length)?'':'disabled')}<label class="imp"><u>Remettre une copie</u><input type="file" accept=".txt,.tsv,text/plain" id="imp" class="sr"></label></div>${copie?`<div class="d" role="status">${copie}</div>`:''}`,'n')+nav('stats');
+}
+/* ---------- Notifications : les clés et l’abonnement restent sur le téléphone, jamais dans le dépôt ni dans la console ---------- */
+const NK='coach-notif';
+const notif=()=>({h:'18:00',j:[1,2,3,4,5,6],...objet(NK)});
+const noteNotif=o=>range(NK,{...notif(),...o});
+const peutNotif=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const octets=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let NS={reg:null,sub:null,msg:'',alerte:false};
+const signe=(sub,n)=>sub?[sub.endpoint,n.h,n.j.join('')].join(' '):'';
+const active=()=>!!NS.sub&&peutNotif()&&Notification.permission==='granted';
+async function cles_(){
+  if(notif().k)return;
+  const p=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  noteNotif({k:{pub:b64(await crypto.subtle.exportKey('raw',p.publicKey)),priv:(await crypto.subtle.exportKey('jwk',p.privateKey)).d}});
+}
+// Tout est préparé avant le toucher : l’iPhone n’accorde la demande que tout de suite après.
+async function notifPrete(){
+  if(!peutNotif())return;
+  try{NS.reg=await navigator.serviceWorker.ready;NS.sub=await NS.reg.pushManager.getSubscription();if(S.view==='notif'){await cles_();}}catch(e){}
+  const n=notif(),avant=NS.alerte;
+  NS.alerte=!!n.copie&&(!active()||n.copie!==signe(NS.sub,n));
+  if(S.view==='notif'||(avant!==NS.alerte&&!porte&&S.view==='home'))draw();
+}
+const alerte_=()=>NS.alerte?'<button class="vite" data-act="tab:notif"><u>Notifications : à refaire</u></button>':'';
+function notifActive(){
+  const n=notif();
+  if(!NS.reg||!n.k){NS.msg='Une seconde, puis touche encore.';notifPrete();return draw()}
+  NS.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:octets(n.k.pub)}).then(sub=>{NS.sub=sub;NS.msg='';draw();notifPrete()},async e=>{
+    if(e.name==='InvalidStateError'){try{await(await NS.reg.pushManager.getSubscription()).unsubscribe()}catch(x){}NS.msg='Touche encore une fois.'}
+    else NS.msg=Notification.permission==='denied'?'':'L’activation n’a pas marché. Réessaie.';
+    draw()});
+}
+const monCode=()=>{const n=notif();return 'COACH1.'+btoa(JSON.stringify({v:1,s:NS.sub.toJSON(),k:n.k,h:n.h,j:n.j}))};
+function notifCopie(){
+  const n=notif();if(!active()||!n.k||!n.j.length)return;
+  navigator.clipboard.writeText(monCode()).then(()=>{noteNotif({copie:signe(NS.sub,n)});NS.alerte=false;NS.msg='Code copié. Colle-le dans le secret COACH_NOTIF, nulle part ailleurs.';draw()},()=>{NS.msg='La copie n’a pas marché. Réessaie.';draw()});
+}
+async function notifArret(){
+  try{if(NS.sub)await NS.sub.unsubscribe()}catch(e){}
+  NS.sub=null;NS.alerte=false;const {copie:c,...o}=notif();range(NK,o);NS.msg=c?'C’est coupé. Efface aussi le secret COACH_NOTIF sur GitHub.':'C’est coupé.';draw();
+}
+const heure_=h=>h.replace(':','H').replace(/H00$/,'H');
+function etatNotif(){
+  const n=notif();
+  if(!n.j.length)return 'Choisis au moins un jour.';
+  if(NS.msg)return NS.msg;
+  if(!active())return 'Touche Activer, puis accepte.';
+  if(!n.copie)return 'Activé. Il reste à copier ton code.';
+  return n.copie===signe(NS.sub,n)?'Code à jour.':'Ça a changé : recopie ton code et recolle-le dans COACH_NOTIF.';
+}
+function notifView(){
+  const n=notif(),tete=H1('Notifications')+R('Notifications',K('<u>Retour</u>','tab:week'));
+  if(!peutNotif())return V('t',tete+G('NON')+'<div>Ouvre Coach depuis l’icône de ton écran d’accueil (iPhone à jour).</div>','n')+nav('week');
+  const refuse=Notification.permission==='denied';
+  return V('t',tete+G(heure_(n.h),'flex:1 1 0;min-height:130px')
+    +`<input class="champ" id="nh" type="time" min="06:00" max="22:45" step="300" value="${n.h}" aria-label="Heure">`
+    +`<div class="Ts">${['L','M','M','J','V','S','D'].map((l,i)=>`<button class="T ${n.j.includes(i+1)?'on':''}" data-act="njour:${i+1}" aria-label="${['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][i]}" aria-pressed="${n.j.includes(i+1)}">${l}</button>`).join('')}</div>`
+    +(refuse?'<div role="alert">Tu as refusé. Autorise Coach dans Réglages, Notifications.</div>':`<div id="ne" role="status">${etatNotif()}</div>`)
+    +(active()?B('Copier mon code','ncopie')+`<div class="ls">${K('<u>Essayer</u>','nessai')}${K('<u>Arrêter</u>','narret')}</div>`:B('Activer','nactive','',refuse?'disabled':'')),'n')+nav('week');
+}
+// L’heure se règle sans tout redessiner : la molette de l’iPhone reste ouverte.
+function regleHeure(v){
+  if(!/^\d\d:\d\d/.test(v))return;
+  const h=v.slice(0,5)<'06:00'?'06:00':v.slice(0,5)>'22:45'?'22:45':v.slice(0,5);
+  noteNotif({h});NS.msg='';const g=$.querySelector('.g'),e=$.querySelector('#ne');if(g)g.innerHTML=geant(heure_(h));if(e)e.textContent=etatNotif();
+}
+// Le strict nécessaire pour que sw.js choisisse le texte : les noms des séances et le dernier jour fait.
+let notifVu='';
+function notifDonnees(){
+  if(!window.indexedDB)return;
+  const salle=LIEU==='salle',nom=d=>{const p=PROGRAM[d];return p?titre(p.name)+p.name.slice(mot(p.name).length):''};
+  const jours=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'].map(d=>salle?'Salle : '+suivante():nom(d));
+  const auj=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const etat={jours,fait:real().some(r=>r[0]===auj)?auj:''},t=JSON.stringify(etat);
+  if(t===notifVu)return;notifVu=t;
+  const q=indexedDB.open('coach-notif',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');
+  q.onsuccess=()=>{const db=q.result,tx=db.transaction('k','readwrite');tx.objectStore('k').put(etat,'etat');tx.oncomplete=()=>db.close()};
+  q.onerror=()=>{notifVu=''};
 }
 let niveau=0;
 /* ---------- Santé : manger et poids ---------- */
@@ -1272,9 +1351,9 @@ function entre(x){
 function choisit(seg,x){if(entree||(!porte&&x===LIEU))return;pose(seg,x);entree=setTimeout(()=>{entree=0;entre(x)},300)}
 let vue='';
 function draw(){
-  clearInterval(tick);applique();
+  clearInterval(tick);applique();notifDonnees();
   const v=S.run||S.view==='saved'?S.view:'home';
-  const tabs={temps:tempsView,court:courtView,week:weekView,stats:statsView,cal:calView,prot:protView,dormir:dormirView,corps:corpsView,objectif:objectifView,choixObj:choixObjView,muscles:musclesView,mois:moisView,bloque:bloqueView,sante:santeView,poids:poidsView,peser:peserView,alim:alimView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
+  const tabs={temps:tempsView,court:courtView,week:weekView,stats:statsView,cal:calView,prot:protView,dormir:dormirView,corps:corpsView,objectif:objectifView,choixObj:choixObjView,muscles:musclesView,mois:moisView,bloque:bloqueView,notif:notifView,sante:santeView,poids:poidsView,peser:peserView,alim:alimView,modif:modifView,exo:exoView,bib:bibView,muscle:muscleView,sous:sousView,conf:confView};
   const cle=(tabs[S.view]?S.view:v)+'|'+(guide()&&S.run?S.run.pas+'|'+S.run.hurt:S.view==='set'&&S.run?S.run.i+'|'+S.run.hurt:S.view==='home'||v==='home'?chosen+'|'+liste:S.view==='stats'?picked:S.view==='mois'?page:S.view==='temps'||S.view==='court'?jourT:ECRANS.includes(S.view)?ed.jour+ed.muscle+ed.sous:'');
   if(S.view!=='prot')niveau=0;
   if(!(S.view==='set'||guide())||!S.run||S.run.hurt)tenue=null;
@@ -1314,6 +1393,9 @@ $.addEventListener('click',ev=>{
   if(a==='fiche'){fiche=x;ou=scrollY;tenue=null;draw();return window.scrollTo(0,0)}
   if(a==='ferme'){fiche=null;draw();return window.scrollTo(0,ou)}
   if(a==='save')return save();
+  if(a==='nactive')return notifActive();if(a==='ncopie')return notifCopie();if(a==='narret')return notifArret();
+  if(a==='nessai'){NS.reg?.active?.postMessage('essai');NS.msg='Essai envoyé. Regarde en haut de l’écran.';return draw()}
+  if(a==='njour'){const j=notif().j;noteNotif({j:j.includes(+x)?j.filter(y=>y!==+x):[...j,+x].sort()});NS.msg='';return draw()}
   if(a==='sors')return sors();if(a==='tab'||a==='home')copie='';
   if(a==='start'){start(x);return window.scrollTo(0,0)}
   if(a==='presse'){jourT=x;const l=choixTemps(x);temps=l.includes(30)?30:l[0];S.view='temps';window.scrollTo(0,0);return draw()}
@@ -1322,7 +1404,7 @@ $.addEventListener('click',ev=>{
   if(a==='pick'){chosen=x;chauffe=null}
   else if(a==='liste')liste=!liste;
   else if(a==='ech')chauffe=chauffe===x?null:x;
-  else if(a==='tab'){saveMsg='';page=0;if(r&&['set','rest','end','chaud','froid','plan'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
+  else if(a==='tab'){saveMsg='';page=0;NS.msg='';if(x==='notif')notifPrete();if(r&&['set','rest','end','chaud','froid','plan'].includes(S.view))r.resume=S.view;S.view=x;month=0;window.scrollTo(0,0)}
   else if(a==='day')openDay=openDay===x?null:x;
   else if(a==='month')month=Math.min(0,month+ +x);
   else if(a==='food')saveProt([...items(),+x]);
@@ -1399,7 +1481,7 @@ $.addEventListener('pointerup',ev=>{
 });
 $.addEventListener('pointercancel',()=>{tire_=null});
 $.addEventListener('keydown',ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(d&&ev.target.closest('.tps')){const l=choixTemps(jourT);regle(l[Math.max(0,Math.min(l.length-1,l.indexOf(temps)+d))]);ev.preventDefault()}});
-$.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
+$.addEventListener('change',ev=>{if(ev.target.id==='nh')return regleHeure(ev.target.value);if(ev.target.id==='imp'&&ev.target.files[0])return rentre(ev.target.files[0]);if(ev.target.id==='pick'){picked=ev.target.value;draw()}});
 if(['set','rest','end','chaud','froid','plan'].includes(S.view)&&S.run){S.run.resume=S.view;S.view='home'}
 if(ECRANS.includes(S.view))S.view='week';
 if(S.view==='temps'||S.view==='court')S.view='home';
@@ -1409,10 +1491,11 @@ applique();draw();load();loadProt();
  const fin=()=>{if(f++)return;m.content=c;lo.classList.add('z');document.documentElement.classList.remove('cache');setTimeout(()=>document.documentElement.classList.remove('ouvre'),500);$.className='';void $.offsetWidth;$.className='neuf';setTimeout(()=>lo.remove(),600)};
  lo.addEventListener('pointerdown',fin);setTimeout(fin,1350)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+notifPrete();document.addEventListener('visibilitychange',()=>{if(!document.hidden)notifPrete()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 /* bouton vert « Nouveautés prêtes » : on compare la version ouverte à celle en ligne, à l'ouverture puis à chaque retour dans l'appli */
 {const ici=document.querySelector('meta[name=version]').content;let vu='',der=0;
- const occupe=()=>S.run&&!['home','week','stats','cal','prot','sante','poids','peser','alim','dormir','corps','objectif','choixObj','muscles','mois','bloque','temps','court',...ECRANS].includes(S.view);
+ const occupe=()=>S.run&&!['home','week','stats','cal','prot','sante','poids','peser','alim','dormir','corps','objectif','choixObj','muscles','mois','bloque','notif','temps','court',...ECRANS].includes(S.view);
  const regarde=async()=>{
   if(document.hidden||occupe()||document.querySelector('.maj')||Date.now()-der<60000)return;der=Date.now();
   try{const r=await fetch('./',{cache:'no-store'});if(!r.ok)return;

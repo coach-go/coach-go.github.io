@@ -285,6 +285,26 @@ with sync_playwright() as p:
         g.evaluate("S={view:'home',run:null};start('Jambes A');sortie()"); g.reload(); g.wait_for_timeout(2300)
         verifie(g.locator('.porte').count() == 0 and g.evaluate("LIEU==='salle'&&!!S.run"), f'{h} : séance en cours, pas de question, on revient du bon côté')
         g.evaluate("r=>{S={view:'home',run:null};keep();localStorage.removeItem('coach-programme');P=vide();passe('maison');localStorage.setItem('coach-journal',r);history=lit();chosen=null;draw()}", maison)
+        # notifications : faux abonnement (le navigateur d'essai n'a pas de service d'envoi)
+        c.grant_permissions(['notifications'])
+        gardees = "['coach-journal','coach-prot'].map(k=>localStorage.getItem(k))"
+        avant = g.evaluate(gardees)
+        g.evaluate('''()=>{let sub=null;const faux=()=>({endpoint:'https://exemple.invalid/abc',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'x',auth:'y'}}},async unsubscribe(){sub=null}});
+          PushManager.prototype.subscribe=async function(){return sub=faux()};PushManager.prototype.getSubscription=async()=>sub;window.change=()=>{sub=faux();sub.endpoint='https://exemple.invalid/neuf'};
+          Object.defineProperty(Notification,'permission',{get:()=>'granted',configurable:true});
+          Object.defineProperty(navigator,'clipboard',{value:{writeText:async x=>{window.colle=x}},configurable:true});
+          S={view:'week',run:null};draw();scrollTo(0,9999)}''')
+        a('tab:notif'); photo('71-notif'); a('nactive'); photo('72-notif-activee'); a('ncopie'); photo('73-notif-copiee')
+        code = g.evaluate('colle'); d = __import__('json').loads(__import__('base64').b64decode(code[7:]))
+        verifie(code.startswith('COACH1.') and d['h'] == '18:00' and d['j'] == [1, 2, 3, 4, 5, 6] and len(d['k']['pub']) == 87 and len(d['k']['priv']) == 43 and d['s']['endpoint'].endswith('/abc'), f'{h} : le code contient abonnement, clés, heure et jours')
+        verifie('Code copié' in g.inner_text('#app') and code not in g.content(), f'{h} : le code n’est jamais affiché')
+        robot = __import__('subprocess').run(['node', '--input-type=module', '-e', "import {lis} from './outils/robot/notif.mjs';lis(process.env.C);console.log('lu')"], cwd=RACINE, env={**os.environ, 'C': code}, capture_output=True, text=True)
+        verifie(robot.stdout.strip() == 'lu', f'{h} : le robot lit le code de l’appli')
+        g.fill('#nh', '07:30'); g.wait_for_timeout(200); verifie('7H30' in g.inner_text('#ne') or 'recopie' in g.inner_text('#ne'), f'{h} : heure changée, il faut recopier'); photo('74-notif-heure')
+        a('njour:6'); a('ncopie'); d = __import__('json').loads(__import__('base64').b64decode(g.evaluate('colle')[7:])); verifie(d['h'] == '07:30' and d['j'] == [1, 2, 3, 4, 5], f'{h} : nouvelle heure et nouveaux jours dans le code')
+        g.evaluate("change();document.dispatchEvent(new Event('visibilitychange'))"); g.wait_for_timeout(600)
+        g.evaluate("S={view:'home',run:null};draw()"); g.wait_for_timeout(500); verifie(g.locator('.v [data-act="tab:notif"]').count() == 1, f'{h} : abonnement changé, l’accueil prévient'); photo('75-notif-alerte')
+        g.evaluate("a=>{['coach-journal','coach-prot'].forEach((k,i)=>a[i]===null?localStorage.removeItem(k):localStorage.setItem(k,a[i]));localStorage.removeItem('coach-notif');NS.sub=null;NS.alerte=false;history=lit();S={view:'home',run:null};draw()}", avant)
         g.evaluate('navigator.serviceWorker.ready.then(()=>1)'); g.wait_for_timeout(600); c.set_offline(True); g.reload(); g.wait_for_timeout(2600); entre(g)
         verifie(g.title() == 'Coach' and g.evaluate("JSON.parse(localStorage.getItem('coach-journal')).length") == 4, f'{h} : marche sans réseau, rien n’est perdu')
         verifie(not err, f'{h} : aucune erreur {err[:2]}'); c.close()
@@ -300,5 +320,20 @@ with sync_playwright() as p:
     verifie(g.evaluate("getComputedStyle(document.body).backgroundColor!=='rgb(49, 6, 23)'&&getComputedStyle(document.querySelector('.nav')).visibility==='visible'"), 'après l’ouverture, couleurs et menu reviennent')
     verifie(g.evaluate("[document.documentElement,document.querySelector('.v')].every(e=>e.getBoundingClientRect().height>=852)"), 'page trop courte annoncée : l’appli prend quand même tout l’écran')
     g.screenshot(path=str(SORTIE / 'installee.png')); c.close()
+    # ce que sw.js affiche à la réception (il faut le navigateur complet : le mode allégé refuse les notifications)
+    plein = p.chromium.launch(channel='chromium'); c = plein.new_context(locale='fr-FR', timezone_id='Europe/Paris')
+    c.grant_permissions(['notifications'], origin=URL.rstrip('/'))
+    g = c.new_page(); g.goto(URL); g.wait_for_timeout(2500); g.evaluate('navigator.serviceWorker.ready.then(()=>1)')
+    cdp = c.new_cdp_session(g); ids = []
+    cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: ids.extend(r['registrationId'] for r in e['registrations'] if r['scopeURL'] == URL))
+    cdp.send('ServiceWorker.enable'); g.wait_for_timeout(700)
+    def recue():
+        g.evaluate("navigator.serviceWorker.ready.then(async r=>(await r.getNotifications()).forEach(n=>n.close()))")
+        cdp.send('ServiceWorker.deliverPushMessage', {'origin': URL.rstrip('/'), 'registrationId': ids[0], 'data': '{}'}); g.wait_for_timeout(1200)
+        return g.evaluate("navigator.serviceWorker.ready.then(async r=>(await r.getNotifications()).map(n=>n.title+' | '+n.body))")
+    t = recue(); verifie(len(t) == 1 and ('séance' in t[0] or 'Repos' in t[0]), f'notification du jour {t}')
+    g.evaluate("ecrit([[new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}),'Lundi PUSH force','Pompes classiques','8','8','8','8','32','7','7','']]);history=lit();notifDonnees()"); g.wait_for_timeout(500)
+    t = recue(); verifie(len(t) == 1 and t[0].startswith('Déjà fait'), f'notification « déjà fait » après la séance {t}')
+    c.close(); plein.close()
 print('\n' + (f'{len(fautes)} FAUTE(S)' if fautes else 'Tout est bon.'), '· captures dans', SORTIE)
 raise SystemExit(bool(fautes))

@@ -41,6 +41,13 @@ Tout est sur le téléphone, dans localStorage :
 - `coach-sommeil` `[["AAAA-MM-JJ", heures]]`, `coach-objectif` `[[exercice, cible, départ, date]]`, `coach-corps` `{zone: date « ça va mieux »}` : copiés aussi. `coach-leger` `{exercice: fin}` : temporaire.
 Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer un exercice coupe son historique : convertir aussi les anciennes lignes. « Garder une copie » et « Remettre une copie » (page Régularité) doivent toujours marcher. L'adresse du site ne doit pas changer, les données y sont liées.
 
+## Notifications (sans Firebase ni compte)
+- Réglage : écran `notifView` (lien en bas de Semaine). L’abonnement et les clés VAPID sont créés sur le téléphone, gardés dans `coach-notif` (jamais dans « Garder une copie »). « Copier mon code » donne le texte à coller dans le secret GitHub `COACH_NOTIF`.
+- Ce code est secret : jamais dans le dépôt, jamais dans une conversation, jamais affiché ni écrit dans un journal (le dépôt et ses journaux sont publics).
+- `.github/workflows/notif.yml` + `outils/robot/notif.mjs` : envoie à l’heure de Paris, une seule fois par jour (marque gardée dans le cache GitHub). Sans secret, rien.
+- `outils/reveil.gs` : le script Google Apps Script qui lance le robot toutes les 10 minutes sauf la nuit. Le jeton est dans ses propriétés (`JETON`).
+- `sw.js` affiche toujours une notification (obligatoire sur iPhone) ; le texte vient d’IndexedDB `coach-notif` (noms des séances et dernier jour fait).
+
 ## Style
 En grand, les séances ont des mots de 4 lettres (PUSH, PULL, LEGS, HAUT) : `titre()` affiche LEGS pour « Jambes ». Les noms de muscles gardent tous la même lettre, calés à gauche (`geant(mot, plusLong(liste))`).
 Un écran, un seul truc énorme. Mots et chiffres géants en Anton étirés, le reste en Instrument Sans. Angles droits (seules exceptions : le bouton vert « Nouveautés prêtes » et la pilule Maison / Salle, arrondis), aplats, pas d'ombre, pas de dégradé, pas d'emoji, pas de petites flèches décoratives.
