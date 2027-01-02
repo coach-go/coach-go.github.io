@@ -25,6 +25,10 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 - `streaks()` : jours d'affilée, le dimanche ne casse pas la série.
 - `geant('MOT')` dessine un mot étiré qui remplit sa place. Un caractère absent de `GL` n'est pas dessiné : l'ajouter depuis la police Anton.
 
+## Version ordinateur
+- Classe `pc` sur `<html>` (écran large avec souris, constante `PC`) : en-tête avec le menu, et en double page sur l’accueil, la série, le repos, l’échauffement et les étirements (`bureau()`, `page_()`). Les autres écrans restent au milieu. Le téléphone ne change pas.
+- L’ordinateur a ses propres données : on passe de l’un à l’autre avec « Garder une copie » (téléchargée sur ordinateur) puis « Remettre une copie ».
+
 ## Maison et salle
 - Après le GO, l'écran `porteView` (pilule Maison / Salle, on la touche ou on la glisse), sauf si une séance est en cours. La même pastille (`pastille()`) est en bas de Semaine. Choix gardé dans `coach-lieu`.
 - `MAISON` : les 6 séances par jour. `SALLE` : 4 séances (`Haut A`, `Jambes A`, `Haut B`, `Jambes B`) faites dans l'ordre (`suivante()`). `PROGRAM` = celles du côté choisi ; `ORIG` = toutes.

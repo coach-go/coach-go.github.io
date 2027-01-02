@@ -308,6 +308,27 @@ with sync_playwright() as p:
         g.evaluate('navigator.serviceWorker.ready.then(()=>1)'); g.wait_for_timeout(600); c.set_offline(True); g.reload(); g.wait_for_timeout(2600); entre(g)
         verifie(g.title() == 'Coach' and g.evaluate("JSON.parse(localStorage.getItem('coach-journal')).length") == 4, f'{h} : marche sans réseau, rien n’est perdu')
         verifie(not err, f'{h} : aucune erreur {err[:2]}'); c.close()
+    # ordinateur : la double page, sans débordement ; le téléphone, lui, ne change pas
+    for (w, h) in ((1440, 900), (1366, 650)):
+        c = nav.new_context(viewport={'width': w, 'height': h}, locale='fr-FR', timezone_id='Europe/Paris', accept_downloads=True)
+        g = c.new_page(); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+        g.goto(URL); entre(g)
+        def a(x): g.click(f'[data-act="{x}"] >> visible=true'); g.wait_for_timeout(500)
+        def photo(n):
+            g.screenshot(path=str(SORTIE / f'pc{h}-{n}.png'))
+            verifie(g.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'pc {h} {n} : rien ne dépasse en largeur')
+        a('pick:Lundi'); photo('1-accueil')
+        verifie(g.evaluate("document.documentElement.classList.contains('pc')") and g.locator('.cote_ .l').count() >= 5 and g.locator('.tete .nav button').count() == 4, f'pc {h} : double page et menu en haut')
+        a('start:Lundi'); photo('2-echauffement'); a('sortie'); photo('3-serie')
+        verifie('comment faire' in g.inner_text('.cote_').lower(), f'pc {h} : comment faire à droite')
+        a('ok'); photo('4-repos'); a('go'); a('hurt'); photo('5-stop'); verifie(g.locator('.cote_').count() == 0, f'pc {h} : STOP reste seul'); a('unhurt')
+        a('tab:week'); photo('6-semaine'); a('tab:stats'); photo('7-progres'); a('tab:cal'); photo('8-regularite')
+        g.evaluate("ecrit([['01/12/2026','Lundi PUSH force','Pompes classiques','8','8','8','8','32','7','7','']]);history=lit();draw()")
+        with g.expect_download() as dl: a('sors')
+        verifie(dl.value.suggested_filename == 'journal-coach.txt', f'pc {h} : la copie se télécharge')
+        a('tab:sante'); photo('9-sante'); a('tab:muscles' ) if g.locator('[data-act="tab:muscles"]').count() else None
+        a('tab:stats'); a('tab:muscles'); photo('10-muscles'); a('tab:home'); photo('11-reprendre')
+        verifie(not err, f'pc {h} : aucune erreur {err[:2]}'); c.close()
     # à l'ouverture, l'appli installée se voit d'abord trop courte : le GO doit garder sa taille
     c = nav.new_context(viewport={'width': 393, 'height': 793}, screen={'width': 393, 'height': 852})
     c.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
