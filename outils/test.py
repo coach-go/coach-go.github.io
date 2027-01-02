@@ -329,6 +329,50 @@ with sync_playwright() as p:
         a('tab:sante'); photo('9-sante'); a('tab:muscles' ) if g.locator('[data-act="tab:muscles"]').count() else None
         a('tab:stats'); a('tab:muscles'); photo('10-muscles'); a('tab:home'); photo('11-reprendre')
         verifie(not err, f'pc {h} : aucune erreur {err[:2]}'); c.close()
+    # synchro : le vrai script Google, avec un faux Drive, entre un « téléphone » et un « ordinateur »
+    import json, subprocess
+    faux = subprocess.Popen(['node', str(RACINE / 'outils/faux_google.mjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    panne = [False]
+    def google(route):
+        if panne[0]: return route.abort()
+        faux.stdin.write(route.request.post_data + '\n'); faux.stdin.flush()
+        route.fulfill(status=200, body=faux.stdout.readline(), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    SCRIPT = 'https://script.google.com/macros/s/ESSAI/exec'
+    def appareil(w, h, mobile):
+        c = nav.new_context(viewport={'width': w, 'height': h}, has_touch=mobile, locale='fr-FR', timezone_id='Europe/Paris', service_workers='block')
+        c.route('https://script.google.com/**', google); g = c.new_page(); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+        g.goto(URL); entre(g); return c, g, err
+    def sync(g): g.evaluate('XS.rate=0;synchro()'); g.wait_for_timeout(900)
+    def pret(g): g.wait_for_function('!XS.occupe')
+    ligne = lambda j, n: [j, 'Lundi PUSH force', n, '8', '8', '8', '8', '32', '7', '7', '']
+    journal = "lit().map(r=>r[0]+' '+r[2])"
+    ct, tel, e1 = appareil(393, 852, True); co, pc, e2 = appareil(1440, 900, False)
+    tel.evaluate("r=>{ecrit(r);range(PDK,[['2026-12-01',70]]);range(AK,[['Tofu',20]]);saveProt([40]);draw()}", [ligne('01/12/2026', 'Pompes classiques')])
+    pc.evaluate("r=>{ecrit(r);range(AK,[['Lentilles',18]]);draw()}", [ligne('02/12/2026', 'Planche')])
+    tel.evaluate("S={view:'synchro',run:null};draw()"); tel.screenshot(path=str(SORTIE / 'synchro-1-vide.png'))
+    tel.fill('#xc', 'https://exemple.com/exec'); tel.click('[data-act="xrelie"]'); verifie(tel.evaluate('!relie_()'), 'synchro : une autre adresse que Google est refusée')
+    tel.fill('#xc', SCRIPT); tel.click('[data-act="xrelie"]'); tel.wait_for_timeout(900); pret(tel); tel.screenshot(path=str(SORTIE / 'synchro-2-ok.png'))
+    verifie(tel.evaluate('!!relie_().quand'), 'synchro : le téléphone est relié')
+    code = tel.evaluate('codeSynchro(relie_())')
+    verifie(code not in tel.content(), 'synchro : le code n’est pas affiché')
+    pc.evaluate('c=>relier(c)', code); pc.wait_for_timeout(900); pret(pc); sync(tel); pret(tel)
+    deux = ['01/12/2026 Pompes classiques', '02/12/2026 Planche']
+    verifie(tel.evaluate(journal) == deux and pc.evaluate(journal) == deux, f'synchro : les séances des deux se retrouvent {tel.evaluate(journal)} {pc.evaluate(journal)}')
+    verifie(pc.evaluate('grams()') == 40 and pc.evaluate('pesees().length') == 1 and sorted(x[0] for x in pc.evaluate('liste_de(AK)')) == ['Lentilles', 'Tofu'], 'synchro : poids, protéines et aliments aussi')
+    pc.evaluate("range(AK,liste_de(AK).filter(x=>x[0]!=='Tofu'));saveProt([40,25]);draw()"); pc.wait_for_timeout(4200); pret(pc); sync(tel); pret(tel)
+    verifie(tel.evaluate('liste_de(AK).map(x=>x[0])') == ['Lentilles'] and tel.evaluate('grams()') == 65, 'synchro : un effacement et un ajout suivent, tout seuls')
+    panne[0] = True; tel.evaluate("r=>{ecrit([...lit(),r]);draw()}", ligne('03/12/2026', 'Dips sur chaise')); sync(tel); pret(tel)
+    tel.evaluate("S={view:'synchro',run:null};draw()"); tel.screenshot(path=str(SORTIE / 'synchro-3-panne.png'))
+    verifie(tel.evaluate('lit().length') == 3, 'synchro : sans réseau, rien n’est perdu')
+    panne[0] = False
+    pc.evaluate("r=>{ecrit([...lit(),r]);draw()}", ligne('04/12/2026', 'Curl serviette')); sync(pc); pret(pc); sync(tel); pret(tel); sync(pc); pret(pc)
+    verifie(tel.evaluate(journal) == pc.evaluate(journal) and len(tel.evaluate(journal)) == 4, 'synchro : après la panne, les deux se rattrapent')
+    pc.evaluate("localStorage.removeItem('coach-journal');history=[];draw()"); sync(pc); pret(pc); sync(tel); pret(tel)
+    verifie(len(tel.evaluate(journal)) == 4 and len(pc.evaluate(journal)) == 4, 'synchro : un appareil vidé n’efface rien chez l’autre')
+    mauvais = json.loads(__import__('base64').b64decode(code[11:])); mauvais['c'] = 'x' * 43
+    co2, intrus, e3 = appareil(393, 852, True); intrus.evaluate('c=>relier(c)', 'COACHSYNC1.' + __import__('base64').b64encode(json.dumps(mauvais).encode()).decode()); intrus.wait_for_timeout(900); pret(intrus)
+    verifie(intrus.evaluate('lit().length') == 0 and 'pas accepté' in intrus.evaluate('XS.msg'), 'synchro : sans la bonne clé, on n’a rien')
+    verifie(not (e1 or e2 or e3), f'synchro : aucune erreur {(e1 + e2 + e3)[:2]}'); ct.close(); co.close(); co2.close(); faux.kill()
     # à l'ouverture, l'appli installée se voit d'abord trop courte : le GO doit garder sa taille
     c = nav.new_context(viewport={'width': 393, 'height': 793}, screen={'width': 393, 'height': 852})
     c.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")

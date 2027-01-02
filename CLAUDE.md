@@ -27,7 +27,7 @@ Appli de séances (à la maison au poids du corps, et en salle), pour une seule 
 
 ## Version ordinateur
 - Classe `pc` sur `<html>` (écran large avec souris, constante `PC`) : en-tête avec le menu, et en double page sur l’accueil, la série, le repos, l’échauffement et les étirements (`bureau()`, `page_()`). Les autres écrans restent au milieu. Le téléphone ne change pas.
-- L’ordinateur a ses propres données : on passe de l’un à l’autre avec « Garder une copie » (téléchargée sur ordinateur) puis « Remettre une copie ».
+- L’ordinateur a ses propres données, sauf avec la synchro ci-dessous. À la main : « Garder une copie » (téléchargée sur ordinateur) puis « Remettre une copie ».
 
 ## Maison et salle
 - Après le GO, l'écran `porteView` (pilule Maison / Salle, on la touche ou on la glisse), sauf si une séance est en cours. La même pastille (`pastille()`) est en bas de Semaine. Choix gardé dans `coach-lieu`.
@@ -51,6 +51,11 @@ Ne pas renommer ces clés ni changer ce format sans convertir l'ancien. Renommer
 - `.github/workflows/notif.yml` + `outils/robot/notif.mjs` : envoie à l’heure de Paris, une seule fois par jour (marque gardée dans le cache GitHub). Sans secret, rien.
 - `outils/reveil.gs` : le script Google Apps Script qui lance le robot toutes les 10 minutes sauf la nuit. Le jeton est dans ses propriétés (`JETON`).
 - `sw.js` affiche toujours une notification (obligatoire sur iPhone) ; le texte vient d’IndexedDB `coach-notif` (noms des séances et dernier jour fait).
+
+## Synchro entre appareils
+- Écran `synchroView` (lien sur la page Régularité). `outils/synchro.gs` : script Google déployé par la personne, qui range `coach-synchro.json` dans son Drive (14 copies de secours). Réglage gardé dans `coach-synchro` (adresse, clé, dernier état commun), jamais dans « Garder une copie ».
+- `aplat()` / `fusion()` / `depose()` : mélange à trois (dernier état commun, ici, ailleurs). Le journal ne perd jamais une ligne. Une nouvelle donnée à garder s’ajoute dans `aplat()` et `depose()`.
+- L’adresse du script et le code sont secrets : jamais dans le dépôt ni dans une conversation.
 
 ## Style
 En grand, les séances ont des mots de 4 lettres (PUSH, PULL, LEGS, HAUT) : `titre()` affiche LEGS pour « Jambes ». Les noms de muscles gardent tous la même lettre, calés à gauche (`geant(mot, plusLong(liste))`).
